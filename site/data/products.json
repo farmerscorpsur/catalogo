@@ -13338,34 +13338,6 @@
       "price": 40000
     },
     {
-      "id": "corteiz-231-eb40ca01",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 231,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Orange)",
-      "thumb": "img/corteiz-231-eb40ca01-s.webp",
-      "img": "img/corteiz-231-eb40ca01.webp",
-      "colores": [
-        "Naranja"
-      ]
-    },
-    {
-      "id": "corteiz-230-37cc16bd",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 230,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Brown)",
-      "thumb": "img/corteiz-230-37cc16bd-s.webp",
-      "img": "img/corteiz-230-37cc16bd.webp",
-      "colores": [
-        "Marrón"
-      ]
-    },
-    {
       "id": "corteiz-229-8953c51d",
       "brand": "Corteiz",
       "brandSlug": "corteiz",
@@ -13479,20 +13451,6 @@
         "Camuflado"
       ],
       "price": 195000
-    },
-    {
-      "id": "corteiz-222-fc0025df",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 222,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Olive)",
-      "thumb": "img/corteiz-222-fc0025df-s.webp",
-      "img": "img/corteiz-222-fc0025df.webp",
-      "colores": [
-        "Verde"
-      ]
     },
     {
       "id": "corteiz-221-6a9201cb",
@@ -13702,48 +13660,6 @@
       "price": 140000
     },
     {
-      "id": "corteiz-208-cf7bb47c",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 208,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Blue)",
-      "thumb": "img/corteiz-208-cf7bb47c-s.webp",
-      "img": "img/corteiz-208-cf7bb47c.webp",
-      "colores": [
-        "Azul"
-      ]
-    },
-    {
-      "id": "corteiz-207-e107505c",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 207,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Red)",
-      "thumb": "img/corteiz-207-e107505c-s.webp",
-      "img": "img/corteiz-207-e107505c.webp",
-      "colores": [
-        "Rojo"
-      ]
-    },
-    {
-      "id": "corteiz-206-5c13e396",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 206,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Triple Black)",
-      "thumb": "img/corteiz-206-5c13e396-s.webp",
-      "img": "img/corteiz-206-5c13e396.webp",
-      "colores": [
-        "Negro"
-      ]
-    },
-    {
       "id": "corteiz-205-404722ac",
       "brand": "Corteiz",
       "brandSlug": "corteiz",
@@ -13806,107 +13722,6 @@
       "price": 105000
     },
     {
-      "id": "corteiz-201-0b2d6a75",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Beanies",
-      "num": 201,
-      "name": "Corteiz Script Logo Beanie (Red)",
-      "thumb": "img/corteiz-201-0b2d6a75-s.webp",
-      "img": "img/corteiz-201-0b2d6a75.webp",
-      "colores": [
-        "Rojo"
-      ]
-    },
-    {
-      "id": "corteiz-200-bc962871",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Beanies",
-      "num": 200,
-      "name": "Corteiz Script Logo Beanie (Brown & Pink)",
-      "thumb": "img/corteiz-200-bc962871-s.webp",
-      "img": "img/corteiz-200-bc962871.webp",
-      "colores": [
-        "Marrón",
-        "Rosa"
-      ]
-    },
-    {
-      "id": "corteiz-199-6260955d",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Beanies",
-      "num": 199,
-      "name": "Corteiz Script Logo Beanie (Black & Red)",
-      "thumb": "img/corteiz-199-6260955d-s.webp",
-      "img": "img/corteiz-199-6260955d.webp",
-      "colores": [
-        "Negro",
-        "Rojo"
-      ]
-    },
-    {
-      "id": "corteiz-198-f629ec51",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Beanies",
-      "num": 198,
-      "name": "Corteiz Script Logo Beanie (Black & Gray)",
-      "thumb": "img/corteiz-198-f629ec51-s.webp",
-      "img": "img/corteiz-198-f629ec51.webp",
-      "colores": [
-        "Negro",
-        "Gris"
-      ]
-    },
-    {
-      "id": "corteiz-197-1dfd2403",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Beanies",
-      "num": 197,
-      "name": "Corteiz Script Logo Beanie (Gray)",
-      "thumb": "img/corteiz-197-1dfd2403-s.webp",
-      "img": "img/corteiz-197-1dfd2403.webp",
-      "colores": [
-        "Gris"
-      ]
-    },
-    {
-      "id": "corteiz-196-178d9ce4",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Beanies",
-      "num": 196,
-      "name": "Corteiz Script Logo Beanie (Brown)",
-      "thumb": "img/corteiz-196-178d9ce4-s.webp",
-      "img": "img/corteiz-196-178d9ce4.webp",
-      "colores": [
-        "Marrón"
-      ]
-    },
-    {
-      "id": "corteiz-195-57b75aaf",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Beanies",
-      "num": 195,
-      "name": "Corteiz Script Logo Beanie (White)",
-      "thumb": "img/corteiz-195-57b75aaf-s.webp",
-      "img": "img/corteiz-195-57b75aaf.webp",
-      "colores": [
-        "Blanco"
-      ]
-    },
-    {
       "id": "corteiz-194-ac5b978d",
       "brand": "Corteiz",
       "brandSlug": "corteiz",
@@ -13920,20 +13735,6 @@
         "Azul"
       ],
       "price": 130000
-    },
-    {
-      "id": "corteiz-193-24cd1f0c",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Beanies",
-      "num": 193,
-      "name": "Corteiz Script Logo Beanie (Black)",
-      "thumb": "img/corteiz-193-24cd1f0c-s.webp",
-      "img": "img/corteiz-193-24cd1f0c.webp",
-      "colores": [
-        "Negro"
-      ]
     },
     {
       "id": "corteiz-192-a00bcd59",
@@ -14015,20 +13816,6 @@
         "Amarillo"
       ],
       "price": 125000
-    },
-    {
-      "id": "corteiz-187-fac79713",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 187,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Light Blue)",
-      "thumb": "img/corteiz-187-fac79713-s.webp",
-      "img": "img/corteiz-187-fac79713.webp",
-      "colores": [
-        "Celeste"
-      ]
     },
     {
       "id": "corteiz-186-bd869b30",
@@ -14184,20 +13971,6 @@
       "price": 75000
     },
     {
-      "id": "corteiz-176-b1f40207",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 176,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Green)",
-      "thumb": "img/corteiz-176-b1f40207-s.webp",
-      "img": "img/corteiz-176-b1f40207.webp",
-      "colores": [
-        "Verde"
-      ]
-    },
-    {
       "id": "corteiz-175-8a671a24",
       "brand": "Corteiz",
       "brandSlug": "corteiz",
@@ -14274,20 +14047,6 @@
       "price": 145000
     },
     {
-      "id": "corteiz-170-8303ed3d",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 170,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (White)",
-      "thumb": "img/corteiz-170-8303ed3d-s.webp",
-      "img": "img/corteiz-170-8303ed3d.webp",
-      "colores": [
-        "Blanco"
-      ]
-    },
-    {
       "id": "corteiz-169-d5768273",
       "brand": "Corteiz",
       "brandSlug": "corteiz",
@@ -14302,20 +14061,6 @@
         "Gris"
       ],
       "price": 110000
-    },
-    {
-      "id": "corteiz-168-d36aacb9",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 168,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Gray)",
-      "thumb": "img/corteiz-168-d36aacb9-s.webp",
-      "img": "img/corteiz-168-d36aacb9.webp",
-      "colores": [
-        "Gris"
-      ]
     },
     {
       "id": "corteiz-167-664b39b5",
@@ -14500,20 +14245,6 @@
         "Azul"
       ],
       "price": 145000
-    },
-    {
-      "id": "corteiz-155-c5dc624f",
-      "brand": "Corteiz",
-      "brandSlug": "corteiz",
-      "category": "Corteiz ACCESORIES",
-      "tipo": "Gorras",
-      "num": 155,
-      "name": "Corteiz 4Starz Alcatraz Trucker Hat (Black)",
-      "thumb": "img/corteiz-155-c5dc624f-s.webp",
-      "img": "img/corteiz-155-c5dc624f.webp",
-      "colores": [
-        "Negro"
-      ]
     },
     {
       "id": "corteiz-154-78c7bb33",
@@ -17650,21 +17381,6 @@
       "price": 100000,
       "colores": [
         "Azul"
-      ]
-    },
-    {
-      "id": "hellstar-169-23475134",
-      "brand": "Hellstar",
-      "brandSlug": "hellstar",
-      "category": "Hellstar Accesories",
-      "tipo": "Medias",
-      "num": 169,
-      "name": "Hellstar Classic Socks 2 Pack (White & Black)",
-      "thumb": "img/hellstar-169-23475134-s.webp",
-      "img": "img/hellstar-169-23475134.webp",
-      "colores": [
-        "Negro",
-        "Blanco"
       ]
     },
     {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Supply BA — Catálogo de ropa y zapatillas | Encargue y stock</title>
-<meta name="description" content="Catálogo de Supply BA: +2.400 productos de ropa y zapatillas de las mejores marcas. Mirá el stock disponible o pedí por encargue por WhatsApp o Instagram.">
+<meta name="description" content="Catálogo de Supply BA: +2.500 productos de ropa y zapatillas de las mejores marcas. Mirá el stock disponible o pedí por encargue por WhatsApp o Instagram.">
 <meta name="theme-color" content="#ededed">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://catalogo.supplyba.store/">
@@ -17,7 +17,7 @@
 <meta property="og:site_name" content="Supply BA">
 <meta property="og:locale" content="es_AR">
 <meta property="og:title" content="Supply BA — Ropa y zapatillas | Encargue y stock">
-<meta property="og:description" content="+2.400 productos de las mejores marcas. Stock disponible o por encargue. Pedí por WhatsApp o Instagram.">
+<meta property="og:description" content="+2.500 productos de las mejores marcas. Stock disponible o por encargue. Pedí por WhatsApp o Instagram.">
 <meta property="og:url" content="https://catalogo.supplyba.store/">
 <meta property="og:image" content="https://catalogo.supplyba.store/brand/og.png">
 <meta property="og:image:type" content="image/png">
@@ -26,7 +26,7 @@
 <meta property="og:image:alt" content="Supply BA — Catálogo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Supply BA — Ropa y zapatillas | Encargue y stock">
-<meta name="twitter:description" content="+2.400 productos de las mejores marcas. Stock disponible o por encargue. Pedí por WhatsApp o Instagram.">
+<meta name="twitter:description" content="+2.500 productos de las mejores marcas. Stock disponible o por encargue. Pedí por WhatsApp o Instagram.">
 <meta name="twitter:image" content="https://catalogo.supplyba.store/brand/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1199,7 +1199,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
     <div class="brandtint" id="brandTint" aria-hidden="true"></div>
     <h1 class="sr">Catálogo Supply BA — ropa y zapatillas por encargue</h1>
     <div class="catbrand" id="catBrand" aria-hidden="true" hidden>
-      <img class="cbwm" id="cbLogo" alt="" decoding="async">
+      <img class="cbwm" id="cbLogo" alt="" decoding="async" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
       <div class="cbmeta">
         <span class="cbcnt" id="cbCount"></span>
         <span class="cbname" id="cbName"></span>
@@ -1228,7 +1228,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
       <p id="emptyMsg"></p>
       <button class="btn" id="clear" type="button">Ver todo el catálogo</button>
       <button class="btn main qopen" id="quoteMissing" type="button" data-src="sin_resultados">Contanos qué buscás y te lo cotizamos</button>
-      <p class="hint">No solo trabajamos con nuestros +2.400 productos, estamos en constante expansión y tenemos millones de ítems disponibles. Contanos qué producto buscás y te lo cotizamos.</p>
+      <p class="hint">No solo trabajamos con nuestros +2.500 productos, estamos en constante expansión y tenemos millones de ítems disponibles. Contanos qué producto buscás y te lo cotizamos.</p>
     </div>
     <div id="sentinel"></div>
   </div>
@@ -1251,7 +1251,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
 <dialog id="dlg" aria-labelledby="dName">
   <button class="x" id="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg></button>
   <div class="sheet">
-    <div class="pic"><img id="dImg" alt=""></div>
+    <div class="pic"><img id="dImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
     <div class="info">
       <div class="ihead">
         <a class="eyebrow" id="dBrand" href="#" hidden></a>
@@ -1459,7 +1459,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
       if (c) { const o = JSON.parse(c); if (o.val > 0 && Date.now() - o.ts < 6 * 36e5) { cotiz.val = +o.val; return; } }
     } catch {}
     try {
-      const r = await fetch('https://dolarapi.com/v1/dolares/tarjeta');
+      const r = await fetch('https://dolarapi.com/v1/dolares/tarjeta', { signal: AbortSignal.timeout(3500) });
       const j = await r.json(); const v = +j.venta;
       if (v > 0) { cotiz.val = v; try { localStorage.setItem('supplyba_usd_v1', JSON.stringify({ val: v, ts: Date.now() })); } catch {} }
     } catch {}
@@ -1591,7 +1591,7 @@ ${productUrl(p)}`;
 
   const totalQty = () => cart.reduce((s, e) => s + (e.q || 1), 0);
   const cartEntry = (id) => cart.find((e) => e.id === id);
-  const saveCart = () => localStorage.setItem('supplyba_cart_v1', JSON.stringify(cart));
+  const saveCart = () => { try { localStorage.setItem('supplyba_cart_v1', JSON.stringify(cart)); } catch {} };
   let lastQty = 0;
   const badgeQty = () => {
     const n = totalQty();
@@ -1602,8 +1602,9 @@ ${productUrl(p)}`;
     lastQty = n;
   };
   function addToCart(id, talle) {
-    const e = cartEntry(id);
-    if (e) { e.q = (e.q || 1) + 1; if (talle) e.talle = talle; }
+    // mismo producto en otro talle = otra línea del pedido
+    const e = talle ? cart.find((x) => x.id === id && (x.talle || '') === talle) : cartEntry(id);
+    if (e) e.q = (e.q || 1) + 1;
     else cart.push({ id, q: 1, talle: talle || '' });
     saveCart(); badgeQty();
     const p = prodById.get(id);
@@ -1661,7 +1662,7 @@ ${productUrl(p)}`;
     cartEls.rw.replaceChildren(...cart.map((e) => {
       const p = prodById.get(e.id); if (!p) return null;
       const row = document.createElement('div');
-      row.className = 'citem'; row.dataset.id = e.id;
+      row.className = 'citem'; row.dataset.i = cart.indexOf(e);
       row.innerHTML =
         `<div class="cth"><img loading="lazy" decoding="async" src="${esc(p.thumb)}" alt=""></div>` +
         `<div class="ci"><div class="cin">${esc(p.name)}</div>` +
@@ -2213,6 +2214,7 @@ ${productUrl(p)}`;
 
   /* ---------- ficha ---------- */
   const dlg = $('#dlg');
+  let fichaPush = false;
   const toast = (t, act) => {
     const el = $('#toast'); if (!el) return;
     el.textContent = t;
@@ -2225,7 +2227,12 @@ ${productUrl(p)}`;
     const p = list[i]; if (!p) return;
     cur = i;
     track('select_item', { product: p.id, categoria: p.tipo, marca: p.brand });
-    if (!fromHash) { state.p = p.id; history.replaceState(null, '', '#' + hashFor(state)); }
+    if (!fromHash) {
+      state.p = p.id;
+      // al abrir la ficha desde la grilla se suma una entrada: "Atrás" la cierra en vez de salir del catálogo
+      if (dlg.open) history.replaceState(null, '', '#' + hashFor(state));
+      else { history.pushState(null, '', '#' + hashFor(state)); fichaPush = true; }
+    }
     $('#dName').textContent = p.name;
     const kind = p.tipo && p.tipo !== 'Otros' ? p.tipo : (p.category !== 'General' ? p.category : '');
     $('#dSub').textContent = [kind, p.num != null ? `#${p.num}` : ''].filter(Boolean).join(' · ');
@@ -2318,10 +2325,12 @@ ${productUrl(p)}`;
     if (state.p) {
       state.p = '';
       if (new URLSearchParams(location.hash.slice(1)).has('p')) {
+        if (fichaPush) { fichaPush = false; history.back(); return; }
         const s = hashFor(state);
         history.replaceState(null, '', s ? '#' + s : location.pathname + location.search);
       }
     }
+    fichaPush = false;
   });
   $('#cartClose').addEventListener('click', () => $('#cart').close());
   $('#cart').addEventListener('click', (e) => { if (e.target === $('#cart')) $('#cart').close(); });
@@ -2337,16 +2346,16 @@ ${productUrl(p)}`;
   $('#citems').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const row = e.target.closest('.citem'); if (!row) return;
-    const en = cartEntry(row.dataset.id); if (!en) return;
-    if (b.dataset.act === 'rm') cart = cart.filter((x) => x.id !== en.id);
+    const en = cart[+row.dataset.i]; if (!en) return;
+    if (b.dataset.act === 'rm') cart = cart.filter((x) => x !== en);
     else if (b.dataset.act === 'plus') en.q = (en.q || 1) + 1;
-    else { en.q = (en.q || 1) - 1; if (en.q < 1) cart = cart.filter((x) => x.id !== en.id); }
+    else { en.q = (en.q || 1) - 1; if (en.q < 1) cart = cart.filter((x) => x !== en); }
     saveCart(); renderCart(); badgeQty(); syncAdd();
   });
   $('#citems').addEventListener('input', (e) => {
     const row = e.target.closest('.citem'); const inp = e.target.closest('input');
     if (!row || !inp) return;
-    const en = cart.find((x) => x.id === row.dataset.id); if (!en) return;
+    const en = cart[+row.dataset.i]; if (!en) return;
     en.talle = inp.value; saveCart();
   });
   $('#cartExplore').addEventListener('click', () => { $('#cart').close(); location.hash = '#ver=todo'; });
@@ -2431,7 +2440,8 @@ ${productUrl(p)}`;
   /* ---------- barra de anuncios rotativa ---------- */
   (() => {
     const el = $('#tb'); if (!el) return;
-    const msgs = [
+    // se editan en config.json → "anuncios"
+    const msgs = Array.isArray(cfg.anuncios) && cfg.anuncios.length ? cfg.anuncios : [
       '10% OFF en tu primer encargue · cupón BIENVENIDO10',
       'Envíos a todo el país · con seguimiento',
       'Encargues con seña del 50% · el resto al recibir',
@@ -2551,7 +2561,7 @@ ${productUrl(p)}`;
     const paint = () => {
       b.hidden = !cfg.mostrarPrecios;
       b.textContent = divisa;
-      b.title = divisa === 'USD' ? 'Ver precios en pesos (ARS)' : 'Ver precios en d�lares (USD)';
+      b.title = divisa === 'USD' ? 'Ver precios en pesos (ARS)' : 'Ver precios en dólares (USD)';
     };
     paint();
     b.addEventListener('click', async () => {

@@ -233,9 +233,10 @@ async function main() {
   const rank = (n) => { const i = tiposCfg.orden.indexOf(n); return i < 0 ? 999 : i; };
   const tipos = [...tipoMap.values()].sort((a, b) => rank(a.name) - rank(b.name)).map(({ _n, ...t }) => t);
 
+  // los productos sin precio no se publican: el sitio los oculta igual, así no viajan 20 filas de más
   await fs.writeFile(
     path.join(out, 'data', 'products.json'),
-    JSON.stringify({ generated: new Date().toISOString(), brands: [...brandMap.values()], tipos, products }, null, 2) + '\n'
+    JSON.stringify({ generated: new Date().toISOString(), brands: [...brandMap.values()], tipos, products: products.filter((p) => p.price != null || p.usd != null) }, null, 2) + '\n'
   );
 
   // color dominante por producto (lo usa la sección "Armá tu outfit")
