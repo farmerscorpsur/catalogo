@@ -18,7 +18,9 @@ const slug = (s) =>
 export const productPath = (p) => `p/${slug(p.name).slice(0, 70).replace(/-+$/, '')}-${p.id.split('-').pop()}`;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtArs = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(v);
+let MONEDA = 'ARS'; // config.moneda
+let TC_FIJO = 0; // config.precios.cotizacionFija: ARS por dólar cuando moneda = USD
+const fmtArs = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(v);
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
 
 function expandTalles(r) {
@@ -88,7 +90,8 @@ function cashHtml(price, cfg, cls) {
   const c = Object.assign({ porcentaje: 0, texto: 'con transferencia o efectivo' }, cfg.precios?.contado || {});
   const pct = Math.min(50, Math.max(0, Number(c.porcentaje) || 0));
   if (!pct || !cfg.mostrarPrecios || !(price > 0)) return '';
-  return `<span class="${cls}"><b>${fmtArs(Math.floor((price * (1 - pct / 100)) / 100) * 100)}</b> ${esc(c.texto)}</span>`;
+  const v = TC_FIJO > 0 ? Math.floor(price * (1 - pct / 100)) : Math.floor((price * (1 - pct / 100)) / 100) * 100;
+  return `<span class="${cls}"><b>${fmtArs(v)}</b> ${esc(c.texto)}</span>`;
 }
 
 // tabla de talles estática (data/talles.json), con los talles del producto resaltados
@@ -137,7 +140,7 @@ function productPage(p, data, cfg) {
     description: desc, url,
   };
   if (showPrice) ld.offers = {
-    '@type': 'Offer', url, priceCurrency: 'ARS', price: p.price, availability: 'https://schema.org/PreOrder',
+    '@type': 'Offer', url, priceCurrency: MONEDA, price: p.price, availability: 'https://schema.org/PreOrder',
     seller: { '@type': 'Organization', name: 'Supply BA' },
   };
 
@@ -199,6 +202,9 @@ ${other.length ? `<nav class="chips" aria-label="${kind === 'marca' ? 'Categorí
 export async function buildPages(out = 'site') {
   const data = JSON.parse(await fs.readFile(path.join(out, 'data', 'products.json'), 'utf8'));
   const cfg = JSON.parse(await fs.readFile(path.join(out, 'config.json'), 'utf8'));
+  MONEDA = cfg.moneda || 'ARS';
+  TC_FIJO = MONEDA === 'USD' ? Number(cfg.precios?.cotizacionFija) || 0 : 0;
+  if (TC_FIJO > 0) data.products.forEach((p) => { if (p.price > 0) p.price = Math.max(1, Math.round(p.price / TC_FIJO)); });
   // sin precio no se publica (misma regla que site/index.html)
   if (cfg.mostrarPrecios !== false) {
     data.products = data.products.filter((p) => p.price != null || p.usd != null);

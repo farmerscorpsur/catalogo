@@ -3,10 +3,11 @@
   "whatsapp": "5491144785658",
   "instagram": "supply_ba_",
   "mostrarPrecios": true,
-  "moneda": "ARS",
+  "moneda": "USD",
   "precios": {
     "mostrar": false,
     "usdCotizacion": 0,
+    "cotizacionFija": 2100,
     "redondeo": 1000,
     "contado": {
       "porcentaje": 10,
@@ -19,7 +20,7 @@
     "Encargues con seña del 50% · el resto al recibir",
     "Transferencia en ARS o USD",
     "Plazo habitual de 25 a 35 días",
-    "Respondemos por WhatsApp todos los días"
+    "WhatsApp inhabilitado · consultas por Instagram"
   ],
   "mensaje": "Hola Supply BA! Quiero pedir: {producto} (código {codigo}, marca {marca}). ¿Está disponible?",
   "logoFondo": "#0c0c0f",

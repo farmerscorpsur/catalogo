@@ -667,6 +667,7 @@ dialog#cart::backdrop{background:rgba(0,0,0,.6)}
 .megagrid a.on small{color:rgba(0,0,0,.6)}
 @media(max-width:899px){.megagrid{grid-template-columns:1fr}}
 
+#aviso .avsep{width:100%;border:0;border-top:1px solid var(--line,#ddd);margin:6px 0}
 /* ---------- popup de bienvenida ---------- */
 #welcome{width:min(440px,100vw);height:auto;max-height:92dvh;border:0;background:#050505}
 @media(min-width:800px){#welcome{border:1px solid var(--line)}}
@@ -1331,6 +1332,21 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
   </form>
 </dialog>
 
+<dialog id="aviso" aria-labelledby="avTitle">
+  <button class="x" id="avClose" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg></button>
+  <div class="cinfo wlc">
+    <span class="wtag">AVISO 1/2</span>
+    <h2 id="avTitle">WhatsApp inhabilitado</h2>
+    <p class="sub">Nuestro número de WhatsApp se encuentra inhabilitado. Hasta nuevo aviso, todas las consultas y pedidos se atienden por Instagram.</p>
+    <div class="cta"><a class="btn main" id="avIg" href="https://ig.me/m/supply_ba_" target="_blank" rel="noopener">Escribinos por Instagram</a></div>
+    <hr class="avsep">
+    <span class="wtag">AVISO 2/2</span>
+    <h2>Precios en dólares</h2>
+    <p class="sub">Tras el aumento del dólar decidimos corregir y pasar los precios a USD, para evitar inconvenientes a la hora de realizar encargos.</p>
+    <button class="lnk wskip" id="avOk" type="button">Entendido</button>
+  </div>
+</dialog>
+
 <dialog id="welcome" aria-labelledby="wTitle">
   <button class="x" id="wClose" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg></button>
   <div class="cinfo wlc">
@@ -1384,7 +1400,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
   const norm = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const track = (name, props) => { try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(Object.assign({ event: name }, props)); window.sbMedir?.(name, props); } catch {} };
-  const fmtArs = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(v);
+  const fmtArs = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: (typeof cfg !== 'undefined' && cfg && cfg.moneda) || 'ARS', maximumFractionDigits: 0 }).format(v);
   const _siz = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
   const markImg = (im) => { if (!im || im.tagName !== 'IMG') return; const ph = im.closest('.ph'); if (ph) ph.classList.add('done'); };
   document.addEventListener('load', (e) => markImg(e.target), true);
@@ -1442,6 +1458,9 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
   const colorSlug = (n) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const colorBySlug = new Map(COLORES.map(([n, hex]) => [colorSlug(n), { name: n, hex }]));
   data.tipos = data.tipos || [];
+  /* precios en USD a cotización fija: config.precios.cotizacionFija (ARS por dólar; 0 = apagado) */
+  const tcFijo = cfg.moneda === 'USD' ? Number(cfg.precios?.cotizacionFija) || 0 : 0;
+  if (tcFijo > 0) data.products.forEach((p) => { if (p.price > 0) p.price = Math.max(1, Math.round(p.price / tcFijo)); });
   /* sin precio no se muestra: ni en la grilla, ni en los conteos, ni en los menús */
   if (cfg.mostrarPrecios !== false) {
     data.products = data.products.filter((p) => p.price != null || p.usd != null);
@@ -1479,6 +1498,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
   };
   let divisa = 'ARS';
   try { divisa = localStorage.getItem('supplyba_cur_v1') === 'USD' ? 'USD' : 'ARS'; } catch {}
+  if (tcFijo > 0) divisa = 'ARS'; // los precios ya están en USD: sin conversión ni selector
   const fmtUsd = (v) => 'US$ ' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(v));
   const priceSpan = (p) => {
     if (usdOn() && p.usd != null && p.usd > 0) return `<span>${arsOf(p.usd)}<small>US$ ${p.usd}</small></span>`;
@@ -1492,7 +1512,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
   // precio de contado (transferencia/efectivo): config.precios.contado.porcentaje; 0 = apagado
   const cash = Object.assign({ porcentaje: 0, texto: 'con transferencia o efectivo' }, usdCfg.contado || {});
   const cashPct = Math.min(50, Math.max(0, Number(cash.porcentaje) || 0));
-  const cashOf = (v) => Math.floor((v * (1 - cashPct / 100)) / 100) * 100;
+  const cashOf = (v) => tcFijo > 0 ? Math.floor(v * (1 - cashPct / 100)) : Math.floor((v * (1 - cashPct / 100)) / 100) * 100;
   const cashLine = (p, cls = 'cash') => {
     const u = cashPct ? unitArs(p) : 0;
     return u ? `<span class="${cls}"><b>${fmtArs(cashOf(u))}</b> ${esc(cash.texto)}</span>` : '';
@@ -1608,7 +1628,7 @@ ${productUrl(p)}`;
     else cart.push({ id, q: 1, talle: talle || '' });
     saveCart(); badgeQty();
     const p = prodById.get(id);
-    track('add_to_cart', { product: id, categoria: p?.tipo, marca: p?.brand, value: unitArs(p) || undefined, currency: 'ARS' });
+    track('add_to_cart', { product: id, categoria: p?.tipo, marca: p?.brand, value: unitArs(p) || undefined, currency: cfg.moneda || 'ARS' });
     toast(`Agregado a tu pedido: ${p?.name || ''}`, openCart);
   }
   function cartText() {
@@ -2279,7 +2299,7 @@ ${productUrl(p)}`;
     if (ld) {
       const seller = { '@type': 'Organization', name: 'Supply BA' };
       const offer = {
-        '@type': 'Offer', priceCurrency: 'ARS', availability: 'https://schema.org/PreOrder',
+        '@type': 'Offer', priceCurrency: cfg.moneda || 'ARS', availability: 'https://schema.org/PreOrder',
         itemCondition: 'https://schema.org/NewCondition', url: location.href, seller,
       };
       if (p.price != null) offer.price = p.price;
@@ -2361,7 +2381,7 @@ ${productUrl(p)}`;
   $('#cartExplore').addEventListener('click', () => { $('#cart').close(); location.hash = '#ver=todo'; });
   $('#cartWa').addEventListener('click', (e) => {
     if (!cart.length) { e.preventDefault(); toast('Tu pedido está vacío. Agregá productos desde el catálogo.'); return; }
-    track('send_order_whatsapp', { items: cart.length, qty: totalQty(), value: cartTotal().total || undefined, currency: 'ARS' });
+    track('send_order_whatsapp', { items: cart.length, qty: totalQty(), value: cartTotal().total || undefined, currency: cfg.moneda || 'ARS' });
     toast('Abrimos WhatsApp con tu pedido listo para enviar.');
   });
   $('#dWa').addEventListener('click', () => { const p = list[cur]; if (p) track('whatsapp_product', { product: p.id, categoria: p.tipo, marca: p.brand }); });
@@ -2559,7 +2579,7 @@ ${productUrl(p)}`;
   (() => {
     const b = $('#curBtn'); if (!b) return;
     const paint = () => {
-      b.hidden = !cfg.mostrarPrecios;
+      b.hidden = !cfg.mostrarPrecios || tcFijo > 0;
       b.textContent = divisa;
       b.title = divisa === 'USD' ? 'Ver precios en pesos (ARS)' : 'Ver precios en dólares (USD)';
     };
@@ -2574,6 +2594,20 @@ ${productUrl(p)}`;
       paint();
       render(true);
     });
+  })();
+
+  /* ---------- avisos: WhatsApp inhabilitado + precios en USD (una vez por visita) ---------- */
+  (() => {
+    const av = $('#aviso'); if (!av) return;
+    $('#avIg').href = igUrl;
+    let visto = false;
+    try { visto = sessionStorage.getItem('supplyba_aviso_v1') === '1'; } catch {}
+    const cerrar = () => { try { sessionStorage.setItem('supplyba_aviso_v1', '1'); } catch {} if (av.open) av.close(); };
+    $('#avClose').addEventListener('click', cerrar);
+    $('#avOk').addEventListener('click', cerrar);
+    av.addEventListener('click', (e) => { if (e.target === av) cerrar(); });
+    av.addEventListener('close', cerrar);
+    if (!visto) { try { av.showModal(); } catch {} }
   })();
 
   /* ---------- popup de bienvenida (10% en el primer encargue) ---------- */
@@ -2597,7 +2631,7 @@ ${productUrl(p)}`;
       try { await navigator.clipboard.writeText(promo.cupon || 'BIENVENIDO10'); toast('Cupón copiado'); }
       catch { toast('Tu cupón es ' + (promo.cupon || 'BIENVENIDO10')); }
     });
-    const openW = () => { try { if (!wl.open && !dlg.open && !$('#cart').open && !$('#quoteDlg').open && !$('#sizeDlg').open) wl.showModal(); } catch {} };
+    const openW = () => { try { if (!wl.open && !$('#aviso').open && !dlg.open && !$('#cart').open && !$('#quoteDlg').open && !$('#sizeDlg').open) wl.showModal(); } catch {} };
     const deep = () => { const h = new URLSearchParams(location.hash.slice(1)); return h.has('p') || h.has('marca') || h.has('tipo') || h.has('color') || h.has('q') || h.has('outfit') || h.has('ver') || h.has('cotizar'); };
     if (!cart.length && !deep()) {
       // esperar a que la persona vea las puertas Stock/Encargues: abre al scrollear o a los 12 s
