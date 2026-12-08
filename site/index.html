@@ -359,6 +359,17 @@ main{padding:0 var(--pad) 60px;max-width:1500px;margin:0 auto}
 .tile:hover .ph::before{opacity:1}
 .ph{position:relative}
 
+/* ---------- 3D: inclinación de tarjetas con profundidad del recorte (html.fx3d = mouse, html.fx3dt = táctil) ---------- */
+html.fx3d .tile,html.fx3d .card.hc{perspective:900px;--x:0;--y:0;--gx:50%;--gy:0%}
+html.fx3d .tile .ph,html.fx3d .card.hc .ph{transform:rotateX(calc(var(--y) * -7deg)) rotateY(calc(var(--x) * 9deg));transition:transform .5s var(--ease-out),box-shadow .5s var(--ease-out);transform-origin:50% 50%}
+html.fx3d .tile.t3d .ph,html.fx3d .card.hc.t3d .ph{transition:transform .12s linear,box-shadow .3s var(--ease-out);box-shadow:calc(var(--x) * -10px) calc(14px - var(--y) * 6px) 28px -14px rgba(0,0,0,.35)}
+html.fx3d[data-theme] .tile .ph img,html.fx3d[data-theme] .card.hc .ph img{transition:transform .5s var(--ease-out),filter .5s var(--ease-out)}
+html.fx3d[data-theme] .tile.t3d .ph img,html.fx3d[data-theme] .card.hc.t3d .ph img{transform:translate(calc(var(--x) * 7px),calc(var(--y) * 7px)) scale(1.08);transition:transform .12s linear,filter .3s var(--ease-out);filter:drop-shadow(calc(var(--x) * -9px) calc(12px - var(--y) * 8px) 12px rgba(0,0,0,.30))}
+html.fx3d .tile .ph::before,html.fx3d .card.hc .ph::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .4s var(--ease-out);background:radial-gradient(70% 60% at var(--gx) var(--gy),rgba(255,255,255,.55),rgba(255,255,255,.12) 35%,transparent 65%);mix-blend-mode:soft-light}
+html.fx3d .tile.t3d .ph::before,html.fx3d .card.hc.t3d .ph::before{opacity:1}
+html.fx3dt[data-theme] .tile .ph img,html.fx3dt[data-theme] .card.hc .ph img{transition:transform .35s var(--ease-out),filter .35s var(--ease-out)}
+html.fx3dt[data-theme] .tile:active .ph img,html.fx3dt[data-theme] .card.hc .ph:active img{transform:translateY(-6px) scale(1.07);filter:drop-shadow(0 12px 10px rgba(0,0,0,.28));transition-duration:.15s}
+
 /* ---------- skeleton + fade-in ---------- */
 .tile .ph::after,.card .ph::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.06) 50%,transparent 75%);background-size:220% 100%;animation:sk 1.5s var(--ease) infinite}
 .tile .ph.done::after,.card .ph.done::after{display:none}
@@ -2613,6 +2624,33 @@ ${productUrl(p)}`;
       paint();
       render(true);
     });
+  })();
+
+  /* ---------- 3D: inclinación de tarjetas siguiendo el mouse (config.animaciones3d) ---------- */
+  (() => {
+    if (cfg.animaciones3d === false || reduceMotion) return;
+    const root = document.documentElement;
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) { root.classList.add('fx3dt'); return; }
+    root.classList.add('fx3d');
+    let el = null, ev = null, raf = 0;
+    const paint = () => {
+      raf = 0; if (!el || !ev) return;
+      const r = el.querySelector('.ph')?.getBoundingClientRect(); if (!r || !r.width) return;
+      const x = Math.max(-1, Math.min(1, ((ev.clientX - r.left) / r.width) * 2 - 1));
+      const y = Math.max(-1, Math.min(1, ((ev.clientY - r.top) / r.height) * 2 - 1));
+      el.style.setProperty('--x', x.toFixed(3)); el.style.setProperty('--y', y.toFixed(3));
+      el.style.setProperty('--gx', ((x + 1) * 50).toFixed(1) + '%'); el.style.setProperty('--gy', ((y + 1) * 50).toFixed(1) + '%');
+    };
+    const soltar = () => { if (!el) return; el.classList.remove('t3d'); el.style.setProperty('--x', '0'); el.style.setProperty('--y', '0'); el = null; };
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const t = e.target.closest?.('.tile, .card.hc');
+      if (t !== el) { soltar(); if (t && t.querySelector('.ph')) { el = t; el.classList.add('t3d'); } }
+      if (el) { ev = e; if (!raf) raf = requestAnimationFrame(paint); }
+    }, { passive: true });
+    document.addEventListener('pointerleave', soltar);
+    addEventListener('blur', soltar);
+    addEventListener('scroll', () => { if (el && ev && !el.matches(':hover')) soltar(); }, { passive: true });
   })();
 
   /* ---------- avisos: WhatsApp inhabilitado + precios en USD (una vez por visita) ---------- */
