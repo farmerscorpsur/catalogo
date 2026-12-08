@@ -370,6 +370,12 @@ html.fx3d .tile.t3d .ph::before,html.fx3d .card.hc.t3d .ph::before{opacity:1}
 html.fx3dt[data-theme] .tile .ph img,html.fx3dt[data-theme] .card.hc .ph img{transition:transform .35s var(--ease-out),filter .35s var(--ease-out)}
 html.fx3dt[data-theme] .tile:active .ph img,html.fx3dt[data-theme] .card.hc .ph:active img{transform:translateY(-6px) scale(1.07);filter:drop-shadow(0 12px 10px rgba(0,0,0,.28));transition-duration:.15s}
 
+/* ---------- 3D: prenda que vuela al carrito ---------- */
+#flyLayer{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;perspective:1000px}
+#flyLayer img{position:fixed;left:0;top:0;object-fit:contain;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 14px 14px rgba(0,0,0,.32));backface-visibility:hidden}
+@keyframes cartbump{0%{transform:scale(1)}30%{transform:scale(1.22) rotate(-8deg)}55%{transform:scale(.92) rotate(4deg)}80%{transform:scale(1.06)}100%{transform:none}}
+.cartbtn.bump{animation:cartbump .55s var(--ease-out)}
+
 /* ---------- skeleton + fade-in ---------- */
 .tile .ph::after,.card .ph::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.06) 50%,transparent 75%);background-size:220% 100%;animation:sk 1.5s var(--ease) infinite}
 .tile .ph.done::after,.card .ph.done::after{display:none}
@@ -1649,12 +1655,49 @@ ${productUrl(p)}`;
     if (n > lastQty) { const b = cartEls.badge; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
     lastQty = n;
   };
+  /* prenda que vuela al carrito (config.animaciones3d; nunca con "reducir movimiento") */
+  let flySrc = null, flyAt = 0;
+  addEventListener('click', (e) => {
+    const b = e.target.closest?.('.qa, #dAdd'); if (!b) return;
+    flySrc = b.id === 'dAdd' ? $('#dImg') : b.closest('.tile, .card')?.querySelector('.ph img');
+    flyAt = Date.now();
+  }, true);
+  function bumpCart() { const c = $('#cartBtn'); if (!c) return; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+  function flyToCart() {
+    const src = Date.now() - flyAt < 1000 ? flySrc : null; flySrc = null;
+    if (cfg.animaciones3d === false || reduceMotion) return;
+    const cartB = $('#cartBtn'); const to = cartB?.getBoundingClientRect();
+    if (!src || !src.isConnected || !to || !to.width) { bumpCart(); return; }
+    const from = src.getBoundingClientRect();
+    if (!from.width || !(src.currentSrc || src.src) || /^data:/.test(src.currentSrc || src.src)) { bumpCart(); return; }
+    let layer = $('#flyLayer');
+    if (!layer) { layer = document.createElement('div'); layer.id = 'flyLayer'; layer.setAttribute('aria-hidden', 'true'); if ('popover' in layer) layer.popover = 'manual'; document.body.append(layer); }
+    // popover = capa superior: queda por encima de la ficha abierta (dialog modal)
+    try { if (layer.popover) { if (layer.matches(':popover-open')) layer.hidePopover(); layer.showPopover(); } } catch {}
+    const im = new Image(); im.src = src.currentSrc || src.src; im.alt = '';
+    const w = from.width, h = from.height;
+    im.style.width = w + 'px'; im.style.height = h + 'px';
+    layer.append(im);
+    const dx = to.left + to.width / 2 - (from.left + w / 2), dy = to.top + to.height / 2 - (from.top + h / 2);
+    const sEnd = Math.max(0.06, Math.min(28 / w, 1));
+    const lift = Math.min(140, Math.max(60, Math.abs(dy) * 0.35));
+    const a = im.animate([
+      { transform: `translate(${from.left}px,${from.top}px) scale(1) rotateX(0) rotateY(0)`, opacity: 1 },
+      { transform: `translate(${from.left + dx * 0.3}px,${from.top + dy * 0.3 - lift}px) scale(${Math.max(sEnd, 0.62)}) rotateX(18deg) rotateY(-28deg)`, opacity: 1, offset: 0.35 },
+      { transform: `translate(${from.left + dx * 0.8}px,${from.top + dy * 0.8 - lift * 0.4}px) scale(${Math.max(sEnd, 0.22)}) rotateX(32deg) rotateY(-50deg)`, opacity: 0.95, offset: 0.78 },
+      { transform: `translate(${from.left + dx}px,${from.top + dy}px) scale(${sEnd}) rotateX(40deg) rotateY(-60deg)`, opacity: 0 },
+    ], { duration: 780, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' });
+    // translate en px desde (0,0): el origen de la escala tiene que ser el centro de la imagen
+    im.style.transformOrigin = '50% 50%';
+    const fin = () => { im.remove(); if (!layer.children.length) { try { if (layer.popover && layer.matches(':popover-open')) layer.hidePopover(); } catch {} } bumpCart(); };
+    a.finished.then(fin, fin);
+  }
   function addToCart(id, talle) {
     // mismo producto en otro talle = otra línea del pedido
     const e = talle ? cart.find((x) => x.id === id && (x.talle || '') === talle) : cartEntry(id);
     if (e) e.q = (e.q || 1) + 1;
     else cart.push({ id, q: 1, talle: talle || '' });
-    saveCart(); badgeQty();
+    saveCart(); badgeQty(); flyToCart();
     const p = prodById.get(id);
     track('add_to_cart', { product: id, categoria: p?.tipo, marca: p?.brand, value: unitArs(p) || undefined, currency: cfg.moneda || 'ARS' });
     toast(`Agregado a tu pedido: ${p?.name || ''}`, openCart);
