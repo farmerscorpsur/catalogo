@@ -19,7 +19,26 @@ export const productPath = (p) => `p/${slug(p.name).slice(0, 70).replace(/-+$/, 
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let MONEDA = 'ARS'; // config.moneda
-let TC_FIJO = 0; // config.precios.cotizacionFija: ARS por dólar cuando moneda = USD
+let TC_FIJO = 0; // ARS por dólar de respaldo (config.precios.cotizacionRespaldo); en el navegador se usa el blue del día
+const BLUE_JS = `<script>
+(async () => {
+  // precios en USD con el dólar blue del día (mismo cálculo y caché que el catálogo)
+  let v = 0;
+  try { const o = JSON.parse(localStorage.getItem('supplyba_blue_v1')); if (o && o.val > 0 && Date.now() - o.ts < 36e5) v = +o.val; } catch {}
+  if (!(v > 0)) try { const j = await (await fetch('https://dolarapi.com/v1/dolares/blue', { signal: AbortSignal.timeout(4000) })).json(); if (+j.venta > 0) { v = +j.venta; try { localStorage.setItem('supplyba_blue_v1', JSON.stringify({ val: v, f: j.fechaActualizacion || '', ts: Date.now() })); } catch {} } } catch {}
+  if (!(v > 0)) try { const o = JSON.parse(localStorage.getItem('supplyba_blue_v1')); if (o && o.val > 0) v = +o.val; } catch {}
+  if (!(v > 0)) return;
+  const usd = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+  const ars = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
+  const toUsd = (a) => Math.max(1, Math.round(a / v));
+  document.querySelectorAll('[data-ars]').forEach((el) => {
+    const u = toUsd(+el.dataset.ars);
+    el.textContent = usd(el.dataset.cash ? Math.floor(u * (1 - +el.dataset.cash / 100)) : u);
+  });
+  document.querySelectorAll('[data-blueeq]').forEach((el) => { el.textContent = '≈ ' + ars(toUsd(+el.dataset.blueeq) * v) + ' · Dólar blue hoy: ' + ars(v); });
+})();
+</script>`;
+const arsAttr = (p) => (TC_FIJO > 0 && p.ars > 0 ? ` data-ars="${p.ars}"` : '');
 const fmtArs = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(v);
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
 
@@ -80,18 +99,19 @@ ${body}
   <span>✦ Supply BA · Lomas de Zamora, Buenos Aires · Encargue y stock · Envíos a todo el país</span>
   <span><a href="${up}">Catálogo</a> · <a href="${up}encargos.html">Cómo funciona el encargue</a> · <a href="https://instagram.com/supply_ba_" target="_blank" rel="noopener">Instagram</a></span>
 </footer>
+${TC_FIJO > 0 ? BLUE_JS : ''}
 </body>
 </html>
 `;
 }
 
 // precio de contado (config.precios.contado.porcentaje; 0 = apagado). Misma cuenta que index.html.
-function cashHtml(price, cfg, cls) {
+function cashHtml(price, cfg, cls, ars = 0) {
   const c = Object.assign({ porcentaje: 0, texto: 'con transferencia o efectivo' }, cfg.precios?.contado || {});
   const pct = Math.min(50, Math.max(0, Number(c.porcentaje) || 0));
   if (!pct || !cfg.mostrarPrecios || !(price > 0)) return '';
   const v = TC_FIJO > 0 ? Math.floor(price * (1 - pct / 100)) : Math.floor((price * (1 - pct / 100)) / 100) * 100;
-  return `<span class="${cls}"><b>${fmtArs(v)}</b> ${esc(c.texto)}</span>`;
+  return `<span class="${cls}"><b${ars ? ` data-ars="${ars}" data-cash="${pct}"` : ''}>${fmtArs(v)}</b> ${esc(c.texto)}</span>`;
 }
 
 // tabla de talles estática (data/talles.json), con los talles del producto resaltados
@@ -106,8 +126,8 @@ ${t.medir ? `<p class="smedir"><b>Cómo medir:</b> ${esc(t.medir)}</p>` : ''}<p 
 }
 
 function card(p, up, cfg) {
-  const price = cfg.mostrarPrecios && p.price ? `<span class="pr">${fmtArs(p.price)}</span>` : '';
-  return `<a class="card" href="${up}${productPath(p)}"><span class="ph"><img loading="lazy" decoding="async" src="${up}${esc(p.thumb)}" alt="${esc(p.name)}"></span><span class="nm">${esc(p.name)}</span><span class="bm">${esc(p.brand)}${price ? ' · ' + price : ''}</span>${cashHtml(p.price, cfg, 'cash')}</a>`;
+  const price = cfg.mostrarPrecios && p.price ? `<span class="pr"${arsAttr(p)}>${fmtArs(p.price)}</span>` : '';
+  return `<a class="card" href="${up}${productPath(p)}"><span class="ph"><img loading="lazy" decoding="async" src="${up}${esc(p.thumb)}" alt="${esc(p.name)}"></span><span class="nm">${esc(p.name)}</span><span class="bm">${esc(p.brand)}${price ? ' · ' + price : ''}</span>${cashHtml(p.price, cfg, 'cash', p.ars)}</a>`;
 }
 
 const breadcrumbLd = (items) => ({
@@ -152,8 +172,9 @@ function productPage(p, data, cfg) {
     <a class="eyebrow" href="../marca/${p.brandSlug}">${esc(p.brand)}</a>
     <h1>${esc(p.name)}</h1>
     <p class="sub">${[kind, p.num != null ? `Código #${p.num}` : ''].filter(Boolean).join(' · ')}</p>
-    <div class="pricerow">${showPrice ? `<span class="price">${fmtArs(p.price)}</span>` : '<span class="price apc">Consultar precio</span>'}<span class="tag">Por encargue</span></div>
-    ${cashHtml(showPrice ? p.price : 0, cfg, 'dcash')}
+    <div class="pricerow">${showPrice ? `<span class="price"${arsAttr(p)}>${fmtArs(p.price)}</span>` : '<span class="price apc">Consultar precio</span>'}<span class="tag">Por encargue</span></div>
+    ${cashHtml(showPrice ? p.price : 0, cfg, 'dcash', p.ars)}
+    ${showPrice && TC_FIJO > 0 ? `<p class="sub" data-blueeq="${p.ars}"></p>` : ''}
     ${talles ? `<div class="talles" aria-label="Talles disponibles">${talles.map((t) => `<span>${t}</span>`).join('')}</div>` : p.talles ? `<p class="sub">Talles: ${/proveedor/i.test(p.talles) ? 'a confirmar por chat' : esc(p.talles)}</p>` : ''}
     ${sizeTable(p, cfg._talles)}
     <ul class="serv"><li>Seña del 50% y el resto al recibir</li><li>Llegada en 25 a 35 días</li><li>Seguimiento personalizado</li><li>Envíos a todo el país</li></ul>
@@ -203,8 +224,8 @@ export async function buildPages(out = 'site') {
   const data = JSON.parse(await fs.readFile(path.join(out, 'data', 'products.json'), 'utf8'));
   const cfg = JSON.parse(await fs.readFile(path.join(out, 'config.json'), 'utf8'));
   MONEDA = cfg.moneda || 'ARS';
-  TC_FIJO = MONEDA === 'USD' ? Number(cfg.precios?.cotizacionFija) || 0 : 0;
-  if (TC_FIJO > 0) data.products.forEach((p) => { if (p.price > 0) p.price = Math.max(1, Math.round(p.price / TC_FIJO)); });
+  TC_FIJO = MONEDA === 'USD' ? Number(cfg.precios?.cotizacionRespaldo) || 0 : 0;
+  if (TC_FIJO > 0) data.products.forEach((p) => { if (p.price > 0) { p.ars = p.price; p.price = Math.max(1, Math.round(p.price / TC_FIJO)); } });
   // sin precio no se publica (misma regla que site/index.html)
   if (cfg.mostrarPrecios !== false) {
     data.products = data.products.filter((p) => p.price != null || p.usd != null);

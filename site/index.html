@@ -668,6 +668,7 @@ dialog#cart::backdrop{background:rgba(0,0,0,.6)}
 @media(max-width:899px){.megagrid{grid-template-columns:1fr}}
 
 #aviso .avsep{width:100%;border:0;border-top:1px solid var(--line,#ddd);margin:6px 0}
+.blueeq{display:block;margin:4px 0 0!important;font-size:12px;font-weight:500;color:var(--mute)}
 /* ---------- popup de bienvenida ---------- */
 #welcome{width:min(440px,100vw);height:auto;max-height:92dvh;border:0;background:#050505}
 @media(min-width:800px){#welcome{border:1px solid var(--line)}}
@@ -1342,7 +1343,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
     <hr class="avsep">
     <span class="wtag">AVISO 2/2</span>
     <h2>Precios en dólares</h2>
-    <p class="sub">Tras el aumento del dólar decidimos corregir y pasar los precios a USD, para evitar inconvenientes a la hora de realizar encargos.</p>
+    <p class="sub">Tras el aumento del dólar decidimos corregir y pasar los precios a USD, para evitar inconvenientes a la hora de realizar encargos. Se toma el dólar blue del día<span id="avBlue"></span>.</p>
     <button class="lnk wskip" id="avOk" type="button">Entendido</button>
   </div>
 </dialog>
@@ -1369,6 +1370,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
     <div class="ctotal"><span>Productos</span><b id="cCount">0</b></div>
     <div class="cprice" id="cPrice" hidden><span>Total estimado</span><b id="cPriceV"></b></div>
     <div class="cprice ccash" id="cCash" hidden></div>
+    <p class="sub blueeq" id="cBlue" hidden></p>
     <div class="cactions">
       <a class="btn main maincol" id="cartWa" href="#" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>
       <button class="btn" id="cCopy" type="button">Copiar pedido</button>
@@ -1458,9 +1460,24 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
   const colorSlug = (n) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const colorBySlug = new Map(COLORES.map(([n, hex]) => [colorSlug(n), { name: n, hex }]));
   data.tipos = data.tipos || [];
-  /* precios en USD a cotización fija: config.precios.cotizacionFija (ARS por dólar; 0 = apagado) */
-  const tcFijo = cfg.moneda === 'USD' ? Number(cfg.precios?.cotizacionFija) || 0 : 0;
-  if (tcFijo > 0) data.products.forEach((p) => { if (p.price > 0) p.price = Math.max(1, Math.round(p.price / tcFijo)); });
+  /* precios en USD: el precio base sigue en pesos y se pasa a dólares con el dólar blue del día
+     (config.precios.cotizacion = 'blue'; si la API falla: último valor guardado o config.precios.cotizacionRespaldo) */
+  let tcFijo = 0, tcFecha = '';
+  if (cfg.moneda === 'USD') {
+    try { const o = JSON.parse(localStorage.getItem('supplyba_blue_v1')); if (o && o.val > 0 && Date.now() - o.ts < 36e5) { tcFijo = +o.val; tcFecha = o.f || ''; } } catch {}
+    if (!(tcFijo > 0)) {
+      try {
+        const r = await fetch('https://dolarapi.com/v1/dolares/' + (cfg.precios?.cotizacion || 'blue'), { signal: AbortSignal.timeout(4000) });
+        const j = await r.json(); const v = +j.venta;
+        if (v > 0) { tcFijo = v; tcFecha = j.fechaActualizacion || ''; try { localStorage.setItem('supplyba_blue_v1', JSON.stringify({ val: v, f: tcFecha, ts: Date.now() })); } catch {} }
+      } catch {}
+    }
+    if (!(tcFijo > 0)) { try { const o = JSON.parse(localStorage.getItem('supplyba_blue_v1')); if (o && o.val > 0) { tcFijo = +o.val; tcFecha = o.f || ''; } } catch {} }
+    if (!(tcFijo > 0)) tcFijo = Number(cfg.precios?.cotizacionRespaldo) || 0;
+  }
+  if (tcFijo > 0) data.products.forEach((p) => { if (p.price > 0) { p.ars = p.price; p.price = Math.max(1, Math.round(p.price / tcFijo)); } });
+  const fmtPesos = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(v);
+  const blueTxt = () => tcFijo > 0 ? `Dólar blue hoy: ${fmtPesos(tcFijo)}` : '';
   /* sin precio no se muestra: ni en la grilla, ni en los conteos, ni en los menús */
   if (cfg.mostrarPrecios !== false) {
     data.products = data.products.filter((p) => p.price != null || p.usd != null);
@@ -1649,7 +1666,8 @@ ${productUrl(p)}`;
     if (total > 0) {
       const extra = missing ? ` (+ ${missing} a consultar)` : '';
       const c = cashPct ? `\n${fmtArs(cashOf(total))} ${cash.texto} (${cashPct}% off)` : '';
-      return `${head}\n\nTotal estimado: ${fmtArs(total)}${extra}${c}${socioLine()}`;
+      const bl = tcFijo > 0 ? `\n${blueTxt()} (≈ ${fmtPesos(total * tcFijo)})` : '';
+      return `${head}\n\nTotal estimado: ${fmtArs(total)}${extra}${c}${bl}${socioLine()}`;
     }
     return head + socioLine();
   }
@@ -1673,7 +1691,8 @@ ${productUrl(p)}`;
     if (cpr) {
       const { total, missing } = cartTotal();
       cpr.hidden = !(cart.length && total > 0);
-      if (!cpr.hidden) $('#cPriceV').textContent = fmtArs(total) + (missing ? ` + ${missing} a consultar` : '');
+      if (!cpr.hidden) $('#cPriceV').textContent = fmtArs(total) + (missing ? ` + ${missing} a consultar` : '') + (tcFijo > 0 ? ` (≈ ${fmtPesos(total * tcFijo)})` : '');
+      const cb = $('#cBlue'); if (cb) { cb.hidden = cpr.hidden || !(tcFijo > 0); cb.textContent = blueTxt(); }
       const cc = $('#cCash');
       cc.hidden = cpr.hidden || !cashPct;
       if (!cc.hidden) cc.innerHTML = `<span>${esc(cash.texto[0].toUpperCase() + cash.texto.slice(1))} (${cashPct}% off)</span><b>${fmtArs(cashOf(total))}</b>`;
@@ -2113,7 +2132,7 @@ ${productUrl(p)}`;
     list = filter(); shown = 0;
     $('#grid').replaceChildren();
     const n = list.length;
-    $('#count').textContent = n ? `${n.toLocaleString('es-AR')} ${n === 1 ? 'producto' : 'productos'}` : '';
+    $('#count').textContent = n ? `${n.toLocaleString('es-AR')} ${n === 1 ? 'producto' : 'productos'}${tcFijo > 0 ? ' · precios en USD · ' + blueTxt() : ''}` : '';
     $('#empty').hidden = n > 0;
     if (!n) $('#emptyMsg').textContent = state.ver === 'stock'
       ? 'Todavía no hay productos con precio publicado. Escribinos por WhatsApp o Instagram y lo conseguimos.'
@@ -2260,7 +2279,7 @@ ${productUrl(p)}`;
     if (p.brandSlug && brandBySlug.has(p.brandSlug)) {
       bl.hidden = false; bl.textContent = p.brand; bl.dataset.slug = p.brandSlug;
     } else { bl.hidden = true; }
-    const pr = $('#dPrice'); pr.hidden = !priceSpan(p); if (!pr.hidden) pr.innerHTML = priceSpan(p);
+    const pr = $('#dPrice'); pr.hidden = !priceSpan(p); if (!pr.hidden) pr.innerHTML = priceSpan(p) + (tcFijo > 0 && p.price > 0 ? `<small class="blueeq">≈ ${fmtPesos(p.price * tcFijo)} · ${blueTxt()}</small>` : '');
     const dc = $('#dCash'); const cl = cashLine(p, 'dcash'); dc.hidden = !cl; dc.innerHTML = cl;
     const tl = $('#dTalles'); selTalle = '';
     if (p.talles) {
@@ -2600,6 +2619,7 @@ ${productUrl(p)}`;
   (() => {
     const av = $('#aviso'); if (!av) return;
     $('#avIg').href = igUrl;
+    if (tcFijo > 0) $('#avBlue').textContent = ` (hoy ${fmtPesos(tcFijo)})`;
     let visto = false;
     try { visto = sessionStorage.getItem('supplyba_aviso_v1') === '1'; } catch {}
     const cerrar = () => { try { sessionStorage.setItem('supplyba_aviso_v1', '1'); } catch {} if (av.open) av.close(); };
