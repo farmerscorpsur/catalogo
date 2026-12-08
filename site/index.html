@@ -380,6 +380,19 @@ html:is(.fx3d,.fx3dt) .pic.t3d img{transition:transform .12s linear,opacity .25s
 html:is(.fx3d,.fx3dt)[data-theme] .pic img{filter:drop-shadow(calc(var(--x) * -12px) calc(22px - var(--y) * 8px) 18px rgba(0,0,0,.22))}
 html:not([data-theme="light"]):is(.fx3d,.fx3dt) .pic::before{background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px)}
 
+/* ---------- 3D: portada con prendas flotando a distintas profundidades ---------- */
+.h2float{position:absolute;top:0;right:0;bottom:0;width:52%;z-index:0;pointer-events:none}
+.h2float a{position:absolute;display:block;pointer-events:auto;will-change:transform;transform:translate3d(var(--tx,0px),var(--ty,0px),0)}
+.h2float img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 26px 22px rgba(0,0,0,.55));animation:h2bob 7s ease-in-out infinite alternate;animation-delay:var(--bd,0s);transition:transform .35s var(--ease-out)}
+.h2float a:hover img{transform:scale(1.06) rotate(-2deg)}
+.h2float a.far img{filter:drop-shadow(0 16px 14px rgba(0,0,0,.5)) blur(1px) brightness(.85)}
+@keyframes h2bob{from{translate:0 -6px;rotate:-1.5deg}to{translate:0 8px;rotate:1.5deg}}
+.h2txt,.h2pills{position:relative;z-index:1}
+/* ---------- 3D: resultados que entran desde atrás al buscar o filtrar ---------- */
+.grid{perspective:1200px}
+.tile.rin{animation:rin .55s var(--ease-out) both;animation-delay:var(--d,0ms)}
+@keyframes rin{from{opacity:0;transform:translate3d(0,18px,-90px) rotateX(10deg)}to{opacity:1;transform:none}}
+
 /* ---------- 3D: prenda que vuela al carrito ---------- */
 #flyLayer{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;perspective:1000px}
 #flyLayer img{position:fixed;left:0;top:0;object-fit:contain;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 14px 14px rgba(0,0,0,.32));backface-visibility:hidden}
@@ -2001,6 +2014,48 @@ ${productUrl(p)}`;
     const items = fresh.slice(0, 14);
     tr.replaceChildren(...items.map((p) => pill(p, false)), ...items.map((p) => pill(p, true)));
     tr.style.setProperty('--dur', `${items.length * 4.5}s`);
+    heroFloat(fresh);
+  }
+  /* portada: 3 prendas recortadas flotando a distintas profundidades (parallax con scroll y mouse); solo PC */
+  let heroFloatOn = false;
+  function heroFloat(fresh) {
+    const hero = document.querySelector('.hero2'); if (!hero) return;
+    hero.querySelector('.h2float')?.remove();
+    if (cfg.animaciones3d === false || reduceMotion || !matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) return;
+    const picks = fresh.filter((p) => p.img || p.thumb).slice(0, 3); if (picks.length < 3) return;
+    // [izquierda %, arriba %, ancho %, profundidad, lejana]
+    const SLOTS = [[42, 1, 31, 1, false], [10, 3, 18, 0.45, true], [74, 54, 22, 0.7, false]];
+    const box = document.createElement('div'); box.className = 'h2float'; box.setAttribute('aria-hidden', 'true');
+    picks.forEach((p, i) => {
+      const [l, t, w, d, far] = SLOTS[i];
+      const a = document.createElement('a'); a.href = `#p=${p.id}`; a.tabIndex = -1; a.dataset.d = d;
+      if (far) a.classList.add('far');
+      Object.assign(a.style, { left: l + '%', top: t + '%', width: w + '%', zIndex: String(Math.round(d * 10)) });
+      a.style.setProperty('--bd', `${-i * 2.3}s`);
+      a.innerHTML = `<img src="${esc(p.img || p.thumb)}" alt="" decoding="async">`;
+      a.querySelector('img').addEventListener('error', () => a.remove(), { once: true });
+      box.append(a);
+    });
+    hero.append(box);
+    if (heroFloatOn) return; heroFloatOn = true;
+    let mx = 0, my = 0, raf = 0;
+    const paint = () => {
+      raf = 0;
+      const h = document.querySelector('.hero2'); const fl = h?.querySelector('.h2float'); if (!fl) return;
+      const r = h.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      const sc = Math.max(0, -r.top);
+      fl.querySelectorAll('a').forEach((a) => {
+        const d = +a.dataset.d || 0;
+        a.style.setProperty('--tx', (mx * 22 * d).toFixed(1) + 'px');
+        a.style.setProperty('--ty', (my * 16 * d - sc * 0.35 * d).toFixed(1) + 'px');
+      });
+    };
+    const q = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    addEventListener('scroll', q, { passive: true });
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      mx = (e.clientX / innerWidth) * 2 - 1; my = (e.clientY / innerHeight) * 2 - 1; q();
+    }, { passive: true });
   }
 
   // cada círculo va pasando por fotos de su categoría
@@ -2249,10 +2304,16 @@ ${productUrl(p)}`;
     });
     return d;
   }
+  let entrada = false; // true justo después de buscar o filtrar: los primeros resultados entran escalonados
   function more() {
     if (shown >= list.length) return;
     const frag = document.createDocumentFragment();
-    list.slice(shown, shown + PAGE).forEach((p, k) => frag.append(tile(p, shown + k)));
+    const anim = entrada && cfg.animaciones3d !== false && !reduceMotion; entrada = false;
+    list.slice(shown, shown + PAGE).forEach((p, k) => {
+      const t = tile(p, shown + k);
+      if (anim && k < 12) { t.classList.add('rin'); t.style.setProperty('--d', k * 45 + 'ms'); t.addEventListener('animationend', () => t.classList.remove('rin'), { once: true }); }
+      frag.append(t);
+    });
     shown = Math.min(shown + PAGE, list.length);
     $('#grid').append(frag);
     sweepImgs();
@@ -2260,7 +2321,7 @@ ${productUrl(p)}`;
   new IntersectionObserver((e) => { if (e[0].isIntersecting) more(); }, { rootMargin: '900px' }).observe($('#sentinel'));
 
   function buildList() {
-    list = filter(); shown = 0;
+    list = filter(); shown = 0; entrada = true;
     $('#grid').replaceChildren();
     const n = list.length;
     $('#count').textContent = n ? `${n.toLocaleString('es-AR')} ${n === 1 ? 'producto' : 'productos'}${tcFijo > 0 ? ' · precios en USD · ' + blueTxt() : ''}` : '';
