@@ -370,6 +370,16 @@ html.fx3d .tile.t3d .ph::before,html.fx3d .card.hc.t3d .ph::before{opacity:1}
 html.fx3dt[data-theme] .tile .ph img,html.fx3dt[data-theme] .card.hc .ph img{transition:transform .35s var(--ease-out),filter .35s var(--ease-out)}
 html.fx3dt[data-theme] .tile:active .ph img,html.fx3dt[data-theme] .card.hc .ph:active img{transform:translateY(-6px) scale(1.07);filter:drop-shadow(0 12px 10px rgba(0,0,0,.28));transition-duration:.15s}
 
+/* ---------- 3D: ficha con profundidad (piso de grilla + foto que se inclina) ---------- */
+html:is(.fx3d,.fx3dt) .pic{perspective:1100px;overflow:hidden;--x:0;--y:0}
+html:is(.fx3d,.fx3dt) .pic::before{content:'';position:absolute;left:-50%;right:-50%;bottom:-8%;height:58%;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px);background-size:44px 44px;
+  transform:rotateX(68deg) translateX(calc(var(--x) * -14px));transform-origin:50% 100%;-webkit-mask-image:linear-gradient(to top,#000 10%,transparent 95%);mask-image:linear-gradient(to top,#000 10%,transparent 95%)}
+html:is(.fx3d,.fx3dt) .pic img{position:relative;z-index:1;transform:rotateX(calc(var(--y) * -6deg)) rotateY(calc(var(--x) * 9deg)) translate(calc(var(--x) * 8px),calc(var(--y) * 6px));transition:transform .6s var(--ease-out),opacity .25s var(--ease-out)}
+html:is(.fx3d,.fx3dt) .pic.t3d img{transition:transform .12s linear,opacity .25s var(--ease-out)}
+html:is(.fx3d,.fx3dt)[data-theme] .pic img{filter:drop-shadow(calc(var(--x) * -12px) calc(22px - var(--y) * 8px) 18px rgba(0,0,0,.22))}
+html:not([data-theme="light"]):is(.fx3d,.fx3dt) .pic::before{background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px)}
+
 /* ---------- 3D: prenda que vuela al carrito ---------- */
 #flyLayer{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;perspective:1000px}
 #flyLayer img{position:fixed;left:0;top:0;object-fit:contain;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 14px 14px rgba(0,0,0,.32));backface-visibility:hidden}
@@ -1662,6 +1672,76 @@ ${productUrl(p)}`;
     flySrc = b.id === 'dAdd' ? $('#dImg') : b.closest('.tile, .card')?.querySelector('.ph img');
     flyAt = Date.now();
   }, true);
+  // capa superior (popover) para animar por encima de la ficha abierta
+  function flyLayerOn() {
+    let layer = $('#flyLayer');
+    if (!layer) { layer = document.createElement('div'); layer.id = 'flyLayer'; layer.setAttribute('aria-hidden', 'true'); if ('popover' in layer) layer.popover = 'manual'; document.body.append(layer); }
+    try { if (layer.popover) { if (layer.matches(':popover-open')) layer.hidePopover(); layer.showPopover(); } } catch {}
+    return layer;
+  }
+  function flyLayerOff(layer) { if (layer.children.length) return; try { if (layer.popover && layer.matches(':popover-open')) layer.hidePopover(); } catch {} }
+  // caja visible de una imagen con object-fit: contain
+  function fitBox(img) {
+    const r = img.getBoundingClientRect(); const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh || !r.width || !r.height) return null;
+    const s = Math.min(r.width / nw, r.height / nh); const w = nw * s, h = nh * s;
+    return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+  }
+  /* de la tarjeta a la ficha: la prenda viaja desde la grilla hasta su lugar en la ficha */
+  let openSrc = null, openAt = 0;
+  addEventListener('click', (e) => {
+    if (e.target.closest?.('.qa')) return;
+    const t = e.target.closest?.('.tile, .card'); if (!t) return;
+    openSrc = t.querySelector('.ph img'); openAt = Date.now();
+  }, true);
+  function morphToFicha() {
+    const src = Date.now() - openAt < 1500 ? openSrc : null; openSrc = null;
+    if (!src || cfg.animaciones3d === false || reduceMotion || !src.isConnected) return;
+    const dImg = $('#dImg'); const a = fitBox(src);
+    if (!a || !src.complete) return;
+    // la foto de la ficha arranca con la miniatura (misma proporción); se mide con esa
+    const pr = dImg.getBoundingClientRect(); if (!pr.width) return;
+    const s0 = Math.min(pr.width / src.naturalWidth, pr.height / src.naturalHeight);
+    const b = { width: src.naturalWidth * s0, height: src.naturalHeight * s0 }; b.left = pr.left + (pr.width - b.width) / 2; b.top = pr.top + (pr.height - b.height) / 2;
+    const layer = flyLayerOn();
+    const im = new Image(); im.src = src.currentSrc || src.src; im.alt = '';
+    Object.assign(im.style, { width: b.width + 'px', height: b.height + 'px', transformOrigin: '0 0', filter: 'drop-shadow(0 18px 18px rgba(0,0,0,.25))' });
+    layer.append(im);
+    dImg.style.opacity = '0';
+    const k = a.width / b.width;
+    const anim = im.animate([
+      { transform: `translate(${a.left}px,${a.top}px) scale(${k}) rotateY(0deg)` },
+      { transform: `translate(${(a.left + b.left) / 2}px,${(a.top + b.top) / 2 - 30}px) scale(${(k + 1) / 2}) rotateY(-14deg)`, offset: 0.55 },
+      { transform: `translate(${b.left}px,${b.top}px) scale(1) rotateY(0deg)` },
+    ], { duration: 460, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
+    const fin = () => { dImg.style.opacity = ''; im.remove(); flyLayerOff(layer); };
+    anim.finished.then(fin, fin);
+    setTimeout(fin, 1200); // por si la pestaña queda en segundo plano
+  }
+  /* foto de la ficha: se inclina con el mouse (o con el giro del celular si no pide permiso) */
+  (() => {
+    if (cfg.animaciones3d === false || reduceMotion) return;
+    const pic = document.querySelector('#dlg .pic'); if (!pic) return;
+    let raf = 0, nx = 0, ny = 0;
+    const set = () => { raf = 0; pic.style.setProperty('--x', nx.toFixed(3)); pic.style.setProperty('--y', ny.toFixed(3)); };
+    const queue = (x, y) => { nx = Math.max(-1, Math.min(1, x)); ny = Math.max(-1, Math.min(1, y)); if (!raf) raf = requestAnimationFrame(set); };
+    pic.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = pic.getBoundingClientRect(); pic.classList.add('t3d');
+      queue(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+    });
+    pic.addEventListener('pointerleave', () => { pic.classList.remove('t3d'); queue(0, 0); });
+    const DO = window.DeviceOrientationEvent;
+    if (DO && typeof DO.requestPermission !== 'function' && !matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let base = null;
+      addEventListener('deviceorientation', (e) => {
+        if (!document.querySelector('#dlg')?.open || e.gamma == null || e.beta == null) { base = null; return; }
+        if (!base) base = { g: e.gamma, b: e.beta };
+        pic.classList.add('t3d');
+        queue((e.gamma - base.g) / 20, (e.beta - base.b) / 20);
+      }, { passive: true });
+    }
+  })();
   function bumpCart() { const c = $('#cartBtn'); if (!c) return; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
   function flyToCart() {
     const src = Date.now() - flyAt < 1000 ? flySrc : null; flySrc = null;
@@ -1670,10 +1750,7 @@ ${productUrl(p)}`;
     if (!src || !src.isConnected || !to || !to.width) { bumpCart(); return; }
     const from = src.getBoundingClientRect();
     if (!from.width || !(src.currentSrc || src.src) || /^data:/.test(src.currentSrc || src.src)) { bumpCart(); return; }
-    let layer = $('#flyLayer');
-    if (!layer) { layer = document.createElement('div'); layer.id = 'flyLayer'; layer.setAttribute('aria-hidden', 'true'); if ('popover' in layer) layer.popover = 'manual'; document.body.append(layer); }
-    // popover = capa superior: queda por encima de la ficha abierta (dialog modal)
-    try { if (layer.popover) { if (layer.matches(':popover-open')) layer.hidePopover(); layer.showPopover(); } } catch {}
+    const layer = flyLayerOn();
     const im = new Image(); im.src = src.currentSrc || src.src; im.alt = '';
     const w = from.width, h = from.height;
     im.style.width = w + 'px'; im.style.height = h + 'px';
@@ -1689,7 +1766,7 @@ ${productUrl(p)}`;
     ], { duration: 780, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' });
     // translate en px desde (0,0): el origen de la escala tiene que ser el centro de la imagen
     im.style.transformOrigin = '50% 50%';
-    const fin = () => { im.remove(); if (!layer.children.length) { try { if (layer.popover && layer.matches(':popover-open')) layer.hidePopover(); } catch {} } bumpCart(); };
+    const fin = () => { if (!im.isConnected) return; im.remove(); flyLayerOff(layer); bumpCart(); };
     a.finished.then(fin, fin);
   }
   function addToCart(id, talle) {
@@ -2390,7 +2467,7 @@ ${productUrl(p)}`;
       });
     }
     $('#prev').disabled = i <= 0; $('#next').disabled = i >= list.length - 1;
-    if (!dlg.open) { dlg.showModal(); document.body.classList.add('lock'); }
+    if (!dlg.open) { dlg.showModal(); document.body.classList.add('lock'); dlg.scrollTop = 0; morphToFicha(); }
     dlg.scrollTop = 0;
     if (i + 1 >= shown - 6) more();
   }
