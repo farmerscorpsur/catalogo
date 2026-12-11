@@ -707,7 +707,10 @@ dialog#cart::backdrop{background:rgba(0,0,0,.6)}
 .megagrid a.on small{color:rgba(0,0,0,.6)}
 @media(max-width:899px){.megagrid{grid-template-columns:1fr}}
 
-#aviso .avsep{width:100%;border:0;border-top:1px solid var(--line,#ddd);margin:6px 0}
+#aviso{width:min(400px,calc(100vw - 32px));height:fit-content;max-height:90dvh;border:1px solid var(--line);background:#050505;overflow:auto}
+#aviso .cinfo{padding:28px 22px 20px}
+#aviso .sub{margin:0;color:var(--mute);font-size:14px;line-height:1.45}
+[data-theme="light"] #aviso{background:var(--bg)}
 .blueeq{display:block;margin:4px 0 0!important;font-size:12px;font-weight:500;color:var(--mute)}
 /* ---------- popup de bienvenida ---------- */
 #welcome{width:min(440px,100vw);height:auto;max-height:92dvh;border:0;background:#050505}
@@ -1376,13 +1379,8 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
 <dialog id="aviso" aria-labelledby="avTitle">
   <button class="x" id="avClose" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7 4.3 4.3l6.3 6.3 6.3-6.3z"/></svg></button>
   <div class="cinfo wlc">
-    <span class="wtag">AVISO 1/2</span>
-    <h2 id="avTitle">WhatsApp inhabilitado</h2>
-    <p class="sub">Nuestro número de WhatsApp se encuentra inhabilitado. Hasta nuevo aviso, todas las consultas y pedidos se atienden por Instagram.</p>
-    <div class="cta"><a class="btn main" id="avIg" href="https://ig.me/m/supply_ba_" target="_blank" rel="noopener">Escribinos por Instagram</a></div>
-    <hr class="avsep">
-    <span class="wtag">AVISO 2/2</span>
-    <h2>Precios en dólares</h2>
+    <span class="wtag">AVISO</span>
+    <h2 id="avTitle">Precios en dólares</h2>
     <p class="sub">Tras el aumento del dólar decidimos corregir y pasar los precios a USD, para evitar inconvenientes a la hora de realizar encargos. Se toma el dólar blue del día<span id="avBlue"></span>.</p>
     <button class="lnk wskip" id="avOk" type="button">Entendido</button>
   </div>
@@ -2834,10 +2832,9 @@ ${productUrl(p)}`;
     addEventListener('scroll', () => { if (el && ev && !el.matches(':hover')) soltar(); }, { passive: true });
   })();
 
-  /* ---------- avisos: WhatsApp inhabilitado + precios en USD (una vez por visita) ---------- */
+  /* ---------- aviso: precios en USD al dólar blue (una vez por visita) ---------- */
   (() => {
     const av = $('#aviso'); if (!av) return;
-    $('#avIg').href = igUrl;
     if (tcFijo > 0) $('#avBlue').textContent = ` (hoy ${fmtPesos(tcFijo)})`;
     let visto = false;
     try { visto = sessionStorage.getItem('supplyba_aviso_v1') === '1'; } catch {}
