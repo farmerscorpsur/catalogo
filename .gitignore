@@ -15,3 +15,8 @@ supplyba-site.zip
 out/
 out_test/
 edge_preview/
+
+# Datos que arma tools/publicar.mjs
+site/panel/datos.json
+site/_redirects
+.panel-local/

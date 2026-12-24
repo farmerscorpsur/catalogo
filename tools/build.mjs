@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { computeColors } from './colors.mjs';
 import { buildPages } from './pages.mjs';
 import { assignColores } from './colores.mjs';
+import { consolidar } from './consolidar.mjs';
 
 const src = process.argv[2];
 const out = path.resolve(process.argv[3] || 'site');
@@ -123,6 +124,8 @@ async function main() {
   const root = path.resolve(src);
   const files = await walk(root);
   const { prices, usd } = await loadPrices();
+  const co = await consolidar(out, path.resolve('datos', 'cambios'));
+  if (co.cambios) console.log(`Cambios del panel incorporados: ${co.cambios}`);
   await fs.mkdir(path.join(out, 'img'), { recursive: true });
   await fs.mkdir(path.join(out, 'data'), { recursive: true });
 
@@ -133,9 +136,13 @@ async function main() {
   const prevTalles = new Map();
   const prevPrice = new Map();
   const prevUsd = new Map();
+  const prevId = new Map();
+  const prevLogos = new Map();
   try {
     const ex = JSON.parse(await fs.readFile(path.join(out, 'data', 'products.json'), 'utf8'));
+    for (const b of ex.brands || []) prevLogos.set(b.slug, b);
     for (const p of ex.products || []) {
+      prevId.set(p.id, p);
       const k = dataKey(p.brandSlug || slug(p.brand || ''), p.num, p.name);
       if (p.tipo) prevTipo.set(k, p.tipo);
       if (p.talles) prevTalles.set(k, p.talles);
@@ -182,7 +189,7 @@ async function main() {
       await img.clone().resize({ width: FULL.w, withoutEnlargement: true }).webp({ quality: FULL.q }).toFile(path.join(out, fullRel));
     }
     const curPrice = job.num != null && cured.precio != null ? cured.precio : undefined;
-    const prevP = prevPrice.get(key);
+    const prevP = prevId.get(id)?.price ?? prevPrice.get(key);
     const prevU = prevUsd.get(key);
     products.push({
       id, brand: job.brandRaw, brandSlug, category: job.category, tipo: prevTipo.get(key) || cured.tipo || classify(job.category, job.name), num: job.num, name: job.name,
@@ -201,6 +208,12 @@ async function main() {
       try { await run(job); } catch (e) { console.warn(`  ✗ ${job.rel}: ${e.message}`); }
     }
   }));
+
+  // lo editado en el panel (nombre, categoría, foto, oculto...) manda sobre la carpeta de fotos,
+  // y lo cargado en el panel no tiene foto en la carpeta: se conserva tal cual
+  const enCarpeta = new Set(products.map((p) => p.id));
+  products.forEach((p, i) => { if (prevId.has(p.id)) products[i] = { ...p, ...prevId.get(p.id), price: p.price }; });
+  for (const p of prevId.values()) if (p.origen === 'panel' && !enCarpeta.has(p.id)) products.push(p);
 
   // orden: marca A-Z, dentro de cada marca los números más altos (más nuevos) primero
   products.sort((a, b) =>
@@ -221,6 +234,8 @@ async function main() {
     }
     if (!b.logo) missingLogos.push(b.slug);
   }
+  // marcas creadas en el panel que todavía no tienen productos
+  for (const [s, b] of prevLogos) if (!brandMap.has(s)) brandMap.set(s, { ...b, count: 0 });
 
   // tipos, en el orden de tipos.json; la portada es el producto más nuevo de cada tipo
   const tipoMap = new Map();

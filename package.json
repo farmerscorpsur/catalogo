@@ -6,9 +6,16 @@
     "build": "node tools/build.mjs ./Catalogo",
     "build:otro": "node tools/build.mjs",
     "import": "node tools/import.mjs",
-    "dev": "npx serve site"
+    "dev": "npx serve site",
+    "publicar": "node tools/publicar.mjs",
+    "consolidar": "node tools/consolidar.mjs",
+    "panel": "node pruebas/servidor.mjs",
+    "test": "node --test pruebas/*.test.mjs"
   },
   "dependencies": {
-    "sharp": "^0.33.5"
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=20.11"
   }
 }

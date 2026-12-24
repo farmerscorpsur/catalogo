@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel · Supply BA</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="panel.css">
+<script src="panel.js" type="module"></script>
+</head>
+<body>
+<header>
+  <a class="iso" href="../" target="_blank" rel="noopener" aria-label="Ver la web"><img src="../brand/isotipo.webp" width="36" height="36" alt=""></a>
+  <nav aria-label="Secciones">
+    <button type="button" data-vista="productos" aria-current="page">Productos</button>
+    <button type="button" data-vista="marcas">Marcas</button>
+    <button type="button" data-vista="ajustes">Ajustes</button>
+    <a href="factura" target="_blank" rel="noopener">Factura</a>
+  </nav>
+  <span class="quien" id="quien"></span>
+</header>
+<div id="aviso" class="aviso" role="status" hidden></div>
+<main id="main"><p class="vacio">Cargando el catálogo…</p></main>
+<div id="barra" class="barra" hidden>
+  <span id="barraTxt" aria-live="polite"></span>
+  <button type="button" class="b" id="revisar">Revisar</button>
+  <button type="button" class="b fuerte" id="publicar">Publicar</button>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

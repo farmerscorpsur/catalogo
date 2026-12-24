@@ -1,0 +1,2 @@
+Acá se guardan los cambios que se publican desde el panel (un archivo por publicación).
+No los edites a mano. tools/consolidar.mjs los pasa a site/data/products.json y los borra.

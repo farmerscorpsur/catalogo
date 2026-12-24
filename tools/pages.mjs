@@ -20,24 +20,6 @@ export const productPath = (p) => `p/${slug(p.name).slice(0, 70).replace(/-+$/, 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let MONEDA = 'ARS'; // config.moneda
 let TC_FIJO = 0; // ARS por dólar de respaldo (config.precios.cotizacionRespaldo); en el navegador se usa el blue del día
-const BLUE_JS = `<script>
-(async () => {
-  // precios en USD con el dólar blue del día (mismo cálculo y caché que el catálogo)
-  let v = 0;
-  try { const o = JSON.parse(localStorage.getItem('supplyba_blue_v1')); if (o && o.val > 0 && Date.now() - o.ts < 36e5) v = +o.val; } catch {}
-  if (!(v > 0)) try { const j = await (await fetch('https://dolarapi.com/v1/dolares/blue', { signal: AbortSignal.timeout(4000) })).json(); if (+j.venta > 0) { v = +j.venta; try { localStorage.setItem('supplyba_blue_v1', JSON.stringify({ val: v, f: j.fechaActualizacion || '', ts: Date.now() })); } catch {} } } catch {}
-  if (!(v > 0)) try { const o = JSON.parse(localStorage.getItem('supplyba_blue_v1')); if (o && o.val > 0) v = +o.val; } catch {}
-  if (!(v > 0)) return;
-  const usd = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
-  const ars = (n) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
-  const toUsd = (a) => Math.max(1, Math.round(a / v));
-  document.querySelectorAll('[data-ars]').forEach((el) => {
-    const u = toUsd(+el.dataset.ars);
-    el.textContent = usd(el.dataset.cash ? Math.floor(u * (1 - +el.dataset.cash / 100)) : u);
-  });
-  document.querySelectorAll('[data-blueeq]').forEach((el) => { el.textContent = '≈ ' + ars(toUsd(+el.dataset.blueeq) * v) + ' · Dólar blue hoy: ' + ars(v); });
-})();
-</script>`;
 const arsAttr = (p) => (TC_FIJO > 0 && p.ars > 0 ? ` data-ars="${p.ars}"` : '');
 const fmtArs = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(v);
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
@@ -99,7 +81,7 @@ ${body}
   <span>✦ Supply BA · Lomas de Zamora, Buenos Aires · Encargue y stock · Envíos a todo el país</span>
   <span><a href="${up}">Catálogo</a> · <a href="${up}encargos.html">Cómo funciona el encargue</a> · <a href="https://instagram.com/supply_ba_" target="_blank" rel="noopener">Instagram</a></span>
 </footer>
-${TC_FIJO > 0 ? BLUE_JS : ''}
+${TC_FIJO > 0 ? `<script src="${up}precios.js"></script>` : ''}
 </body>
 </html>
 `;
@@ -195,7 +177,7 @@ ${rel.length ? `<h2 class="sec">✦ Más de ${esc(p.brand)}</h2><div class="grid
   });
 }
 
-function listPage({ kind, name, slugName, items, data, cfg, intro, other }) {
+function listPage({ kind, name, slugName, logo, items, data, cfg, intro, other }) {
   const url = `${SITE}/${kind}/${slugName}`;
   const title = kind === 'marca' ? `${name} en Argentina por encargue — Supply BA` : `${name} de marcas hype por encargue — Supply BA`;
   const desc = kind === 'marca'
@@ -205,7 +187,7 @@ function listPage({ kind, name, slugName, items, data, cfg, intro, other }) {
   const body = `
 <nav class="crumbs" aria-label="Ruta"><a href="../">Inicio</a><span>/</span><span>${esc(name)}</span></nav>
 <div class="lhead">
-  ${kind === 'marca' ? `<img class="blogo" src="../logos/${slugName}.webp" alt="" width="72" height="72">` : ''}
+  ${logo ? `<img class="blogo" src="../${esc(logo)}" alt="" width="72" height="72">` : ''}
   <div><h1>${esc(name)}</h1><p class="sub">${items.length.toLocaleString('es-AR')} productos por encargue · ${esc(intro)}</p></div>
   <a class="btn main" href="../#${hash}">Filtrar y armar pedido →</a>
 </div>
@@ -226,6 +208,7 @@ export async function buildPages(out = 'site') {
   MONEDA = cfg.moneda || 'ARS';
   TC_FIJO = MONEDA === 'USD' ? Number(cfg.precios?.cotizacionRespaldo) || 0 : 0;
   if (TC_FIJO > 0) data.products.forEach((p) => { if (p.price > 0) { p.ars = p.price; p.price = Math.max(1, Math.round(p.price / TC_FIJO)); } });
+  data.products = data.products.filter((p) => !p.oculto); // ocultos desde el panel
   // sin precio no se publica (misma regla que site/index.html)
   if (cfg.mostrarPrecios !== false) {
     data.products = data.products.filter((p) => p.price != null || p.usd != null);
@@ -251,7 +234,7 @@ export async function buildPages(out = 'site') {
     const other = data.tipos
       .map((t) => [t.name, `../#marca=${b.slug}&amp;tipo=${t.slug}`, items.filter((p) => p.tipo === t.name).length])
       .filter((x) => x[2]);
-    await fs.writeFile(path.join(out, 'marca', b.slug + '.html'), listPage({ kind: 'marca', name: b.name, slugName: b.slug, items, data, cfg, intro: `${other.length} categorías`, other }));
+    await fs.writeFile(path.join(out, 'marca', b.slug + '.html'), listPage({ kind: 'marca', name: b.name, slugName: b.slug, logo: b.logo, items, data, cfg, intro: `${other.length} categorías`, other }));
     urls.push([`${SITE}/marca/${b.slug}`, '0.8']);
   }
   for (const t of data.tipos) {

@@ -1,6 +1,13 @@
 # Catálogo Supply BA
 
-Sitio estático (sin servidor ni base de datos). Se arma solo a partir de tu carpeta de Drive.
+Sitio estático que se arma a partir de tu carpeta de Drive y de lo que se carga en el panel.
+
+## Panel (`/panel`)
+Para cargar productos, precios, marcas y el descuento de contado sin tocar código: `https://catalogo.supplyba.store/panel`.
+- Entra solo quien esté en Cloudflare Access **y** en la variable `PANEL_USUARIOS` (`mail=Apodo, mail=Apodo`). Otras variables del proyecto en Cloudflare Pages: `ACCESS_EQUIPO` (`xxx.cloudflareaccess.com`), `ACCESS_AUD` y el secreto `GITHUB_TOKEN` (solo el repo `catalogo`, permiso Contents: escritura).
+- Cada publicación guarda un archivo en `datos/cambios/`. Cloudflare arma la web con `npm run publicar`, que tiene que estar puesto como comando de build.
+- Antes de trabajar con los datos en tu máquina: `git pull` y `npm run consolidar` (el build de fotos ya lo hace solo).
+- Probarlo sin publicar nada: `npm run panel` → `http://localhost:5195/panel/`. Pruebas: `npm test`.
 
 ## Qué trae
 - Inicio con categorías (Remeras, Buzos, Camperas, Pantalones, Shorts, Zapatillas, Gorras, Accesorios...), botones cuadrados de marcas y la sección "Cómo funciona el encargue".
