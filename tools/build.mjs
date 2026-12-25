@@ -21,7 +21,7 @@ if (!src) {
 }
 
 const EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
-const THUMB = { w: 600, q: 76 };
+const THUMB = { w: 360, q: 74 }; // igual que tools/thumbs.mjs; el sitio la combina con la grande en srcset
 const FULL = { w: 1400, q: 82 };
 const CONCURRENCY = 6;
 

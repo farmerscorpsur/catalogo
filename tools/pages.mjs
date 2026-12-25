@@ -14,7 +14,7 @@ const SITE = 'https://catalogo.supplyba.store';
 const slug = (s) =>
   String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/&/g, ' y ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-// Debe coincidir con productPath() de site/index.html.
+// Debe coincidir con productPath() de site/catalogo.js.
 export const productPath = (p) => `p/${slug(p.name).slice(0, 70).replace(/-+$/, '')}-${p.id.split('-').pop()}`;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,6 +22,7 @@ let MONEDA = 'ARS'; // config.moneda
 let TC_FIJO = 0; // ARS por dólar de respaldo (config.precios.cotizacionRespaldo); en el navegador se usa el blue del día
 const arsAttr = (p) => (TC_FIJO > 0 && p.ars > 0 ? ` data-ars="${p.ars}"` : '');
 const fmtArs = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: MONEDA, maximumFractionDigits: 0 }).format(v);
+const clip = (s, n) => (s.length <= n ? s : s.slice(0, n - 1).replace(/[\s,.\-–|]+\S*$/, '').trimEnd() + '…');
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
 
 function expandTalles(r) {
@@ -60,9 +61,9 @@ function shell({ title, desc, canonical, image, imageAlt, jsonld, body, depth = 
 <meta property="og:image:alt" content="${esc(imageAlt || title)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${image}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="${up}fonts/space-grotesk-latin-wght-normal.woff2" crossorigin>
+<link rel="stylesheet" href="${up}tokens.css">
+<link rel="stylesheet" href="${up}ui.css">
 <script src="${up}tema.js"></script>
 <link rel="stylesheet" href="${up}estatico.css">
 <script src="${up}medicion.js" defer></script>
@@ -71,7 +72,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <body>
 <header class="top"><div class="bar">
   <a class="logo" href="${up}" aria-label="Supply BA, ir al catálogo"><img class="iso" src="${up}brand/isotipo.webp" width="44" height="44" alt="Supply BA"></a>
-  <nav class="nav" aria-label="Secciones"><a href="${up}#ver=todo">Catálogo</a><a href="${up}encargos.html">Encargos / Envíos</a>${CLUB_ON ? `<a href="${up}club">Club</a>` : ''}<a href="https://supplyba.com.ar?utm_source=catalogo&amp;utm_medium=estatica&amp;utm_campaign=ver_stock" target="_blank" rel="noopener">Stock</a></nav>
+  <nav class="nav" aria-label="Secciones"><a href="${up}#ver=todo">Catálogo</a><a href="${up}encargos">Encargos / Envíos</a>${CLUB_ON ? `<a href="${up}club">Club</a>` : ''}<a href="https://supplyba.com.ar?utm_source=catalogo&amp;utm_medium=estatica&amp;utm_campaign=ver_stock" target="_blank" rel="noopener">Stock</a></nav>
 </div></header>
 <main>
 ${body}
@@ -79,7 +80,7 @@ ${body}
 <footer>
   <div class="fwm" aria-hidden="true"><img class="wm-d" src="${up}brand/wordmark-cromo.webp" alt="" width="1100" height="634" loading="lazy" decoding="async"><img class="wm-l" src="${up}brand/wordmark-negro.webp" alt="" width="1100" height="634" loading="lazy" decoding="async"></div>
   <span>✦ Supply BA · Lomas de Zamora, Buenos Aires · Encargue y stock · Envíos a todo el país</span>
-  <span><a href="${up}">Catálogo</a> · <a href="${up}encargos.html">Cómo funciona el encargue</a> · <a href="https://instagram.com/supply_ba_" target="_blank" rel="noopener">Instagram</a></span>
+  <span><a href="${up}">Catálogo</a> · <a href="${up}encargos">Cómo funciona el encargue</a> · <a href="https://instagram.com/supply_ba_" target="_blank" rel="noopener">Instagram</a></span>
 </footer>
 ${TC_FIJO > 0 ? `<script src="${up}precios.js"></script>` : ''}
 </body>
@@ -87,7 +88,7 @@ ${TC_FIJO > 0 ? `<script src="${up}precios.js"></script>` : ''}
 `;
 }
 
-// precio de contado (config.precios.contado.porcentaje; 0 = apagado). Misma cuenta que index.html.
+// precio de contado (config.precios.contado.porcentaje; 0 = apagado). Misma cuenta que catalogo.js.
 function cashHtml(price, cfg, cls, ars = 0) {
   const c = Object.assign({ porcentaje: 0, texto: 'con transferencia o efectivo' }, cfg.precios?.contado || {});
   const pct = Math.min(50, Math.max(0, Number(c.porcentaje) || 0));
@@ -109,7 +110,7 @@ ${t.medir ? `<p class="smedir"><b>Cómo medir:</b> ${esc(t.medir)}</p>` : ''}<p 
 
 function card(p, up, cfg) {
   const price = cfg.mostrarPrecios && p.price ? `<span class="pr"${arsAttr(p)}>${fmtArs(p.price)}</span>` : '';
-  return `<a class="card" href="${up}${productPath(p)}"><span class="ph"><img loading="lazy" decoding="async" src="${up}${esc(p.thumb)}" alt="${esc(p.name)}"></span><span class="nm">${esc(p.name)}</span><span class="bm">${esc(p.brand)}${price ? ' · ' + price : ''}</span>${cashHtml(p.price, cfg, 'cash', p.ars)}</a>`;
+  return `<a class="card" href="${up}${productPath(p)}"><span class="ph"><img loading="lazy" decoding="async" src="${up}${esc(p.thumb)}" srcset="${up}${esc(p.thumb)} 360w, ${up}${esc(p.img)} 600w" sizes="(min-width:1050px) 310px, 32vw" width="360" height="360" alt="${esc(p.name)}"></span><span class="nm">${esc(p.name)}</span><span class="bm">${esc(p.brand)}${price ? ' · ' + price : ''}</span>${cashHtml(p.price, cfg, 'cash', p.ars)}</a>`;
 }
 
 const breadcrumbLd = (items) => ({
@@ -117,7 +118,7 @@ const breadcrumbLd = (items) => ({
   itemListElement: items.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: url })),
 });
 
-function productPage(p, data, cfg) {
+function productPage(p, data, cfg, dupTitles = new Set()) {
   const url = `${SITE}/${productPath(p)}`;
   const brandUrl = `${SITE}/marca/${p.brandSlug}`;
   const tipoSlug = slug(p.tipo || 'otros');
@@ -128,8 +129,11 @@ function productPage(p, data, cfg) {
     .replace('{producto}', p.name).replace('{codigo}', p.num != null ? `#${p.num}` : p.id).replace('{marca}', p.brand) + `\n${url}`;
   const wa = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(waText)}`;
   const kind = p.tipo && p.tipo !== 'Otros' ? p.tipo : '';
-  const title = `${p.name} | ${p.brand} por encargue — Supply BA`;
-  const desc = `${p.name} de ${p.brand}${kind ? ` (${kind.toLowerCase()})` : ''} por encargue en Argentina${showPrice ? ` a ${fmtArs(p.price)}` : ''}. Seña del 50%, llegada en 25 a 35 días y envíos a todo el país. Pedilo por WhatsApp.`;
+  // título ≤ 60: nombre + " — Supply BA"; si otro producto tiene el mismo, se suma el código
+  const SUF = ' — Supply BA';
+  let title = clip(p.name, 60 - SUF.length) + SUF;
+  if (dupTitles.has(title) && p.num != null) title = clip(p.name, 60 - SUF.length - ` #${p.num}`.length) + ` #${p.num}` + SUF;
+  const desc = clip(`${p.name} de ${p.brand} por encargue en Argentina${showPrice ? ` a ${fmtArs(p.price)}` : ''}. Seña del 50%, llegada en 25 a 35 días, envíos a todo el país.`, 155);
 
   const rel = [];
   const seen = new Set([p.id]);
@@ -144,12 +148,17 @@ function productPage(p, data, cfg) {
   if (showPrice) ld.offers = {
     '@type': 'Offer', url, priceCurrency: MONEDA, price: p.price, availability: 'https://schema.org/PreOrder',
     seller: { '@type': 'Organization', name: 'Supply BA' },
+    shippingDetails: {
+      '@type': 'OfferShippingDetails',
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'AR' },
+      deliveryTime: { '@type': 'ShippingDeliveryTime', transitTime: { '@type': 'QuantitativeValue', minValue: 25, maxValue: 35, unitCode: 'DAY' } },
+    },
   };
 
   const body = `
 <nav class="crumbs" aria-label="Ruta"><a href="../">Inicio</a><span>/</span><a href="../marca/${p.brandSlug}">${esc(p.brand)}</a>${kind ? `<span>/</span><a href="../tipo/${tipoSlug}">${esc(kind)}</a>` : ''}</nav>
 <article class="prod">
-  <div class="pic"><img src="../${esc(p.img)}" alt="${esc(p.name)}" fetchpriority="high" decoding="async"></div>
+  <div class="pic"><img src="../${esc(p.img)}" width="600" height="600" alt="${esc(p.name)}" fetchpriority="high" decoding="async"></div>
   <div class="info">
     <a class="eyebrow" href="../marca/${p.brandSlug}">${esc(p.brand)}</a>
     <h1>${esc(p.name)}</h1>
@@ -164,10 +173,10 @@ function productPage(p, data, cfg) {
       <a class="btn main" href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON}Pedir por WhatsApp</a>
       <a class="btn" href="../#p=${encodeURIComponent(p.id)}&amp;agregar=1">Agregar al pedido</a>
     </div>
-    <p class="hint">¿Dudas con el talle? Escribinos con tu talle habitual, altura y peso. <a href="../encargos.html">Cómo funciona el encargue</a></p>
+    <p class="hint">¿Dudas con el talle? Escribinos con tu talle habitual, altura y peso. <a href="../encargos">Cómo funciona el encargue</a></p>
   </div>
 </article>
-${rel.length ? `<h2 class="sec">✦ Más de ${esc(p.brand)}</h2><div class="grid">${rel.map((q) => card(q, '../', cfg)).join('')}</div>` : ''}
+${rel.length ? `<h2 class="sec rv">✦ Más de ${esc(p.brand)}</h2><div class="grid">${rel.map((q) => card(q, '../', cfg)).join('')}</div>` : ''}
 <a class="btn verall" href="../marca/${p.brandSlug}">Ver todo ${esc(p.brand)} →</a>
 <div class="mbar"><a class="btn" href="../#p=${encodeURIComponent(p.id)}&amp;agregar=1">Agregar al pedido</a><a class="btn main" href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON}Pedir</a></div>`;
 
@@ -179,10 +188,10 @@ ${rel.length ? `<h2 class="sec">✦ Más de ${esc(p.brand)}</h2><div class="grid
 
 function listPage({ kind, name, slugName, logo, items, data, cfg, intro, other }) {
   const url = `${SITE}/${kind}/${slugName}`;
-  const title = kind === 'marca' ? `${name} en Argentina por encargue — Supply BA` : `${name} de marcas hype por encargue — Supply BA`;
+  const title = clip(kind === 'marca' ? `${name} en Argentina por encargue` : `${name} por encargue en Argentina`, 47) + ' — Supply BA';
   const desc = kind === 'marca'
-    ? `${items.length} productos de ${name} por encargue en Argentina: ropa, zapatillas y accesorios. Seña del 50%, llegada en 25 a 35 días y envíos a todo el país.`
-    : `${items.length} ${name.toLowerCase()} de ${[...new Set(items.map((p) => p.brand))].slice(0, 5).join(', ')} y más, por encargue en Argentina. Pedí por WhatsApp.`;
+    ? `${items.length} productos de ${name} por encargue en Argentina. Seña del 50%, llegada en 25 a 35 días y envíos a todo el país.`
+    : clip(`${items.length} ${name.toLowerCase()} de ${[...new Set(items.map((p) => p.brand))].slice(0, 3).join(', ')} y más, por encargue en Argentina. Pedí por WhatsApp.`, 155);
   const hash = kind === 'marca' ? `marca=${slugName}` : `tipo=${slugName}`;
   const body = `
 <nav class="crumbs" aria-label="Ruta"><a href="../">Inicio</a><span>/</span><span>${esc(name)}</span></nav>
@@ -209,7 +218,7 @@ export async function buildPages(out = 'site') {
   TC_FIJO = MONEDA === 'USD' ? Number(cfg.precios?.cotizacionRespaldo) || 0 : 0;
   if (TC_FIJO > 0) data.products.forEach((p) => { if (p.price > 0) { p.ars = p.price; p.price = Math.max(1, Math.round(p.price / TC_FIJO)); } });
   data.products = data.products.filter((p) => !p.oculto); // ocultos desde el panel
-  // sin precio no se publica (misma regla que site/index.html)
+  // sin precio no se publica (misma regla que site/catalogo.js)
   if (cfg.mostrarPrecios !== false) {
     data.products = data.products.filter((p) => p.price != null || p.usd != null);
     const nB = new Map(), nT = new Map();
@@ -224,8 +233,11 @@ export async function buildPages(out = 'site') {
 
   const urls = [];
   const byNewest = (a, b) => (b.num ?? 0) - (a.num ?? 0);
+  const tc = new Map();
+  for (const p of data.products) { const t = clip(p.name, 48) + ' — Supply BA'; tc.set(t, (tc.get(t) || 0) + 1); }
+  const dupTitles = new Set([...tc].filter(([, n]) => n > 1).map(([t]) => t));
   for (const p of data.products) {
-    await fs.writeFile(path.join(out, productPath(p) + '.html'), productPage(p, data, cfg));
+    await fs.writeFile(path.join(out, productPath(p) + '.html'), productPage(p, data, cfg, dupTitles));
     urls.push([`${SITE}/${productPath(p)}`, '0.6']);
   }
   for (const b of data.brands) {
@@ -258,7 +270,7 @@ export async function buildPages(out = 'site') {
   const today = new Date().toISOString().slice(0, 10);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[[`${SITE}/`, '1.0'], [`${SITE}/encargos.html`, '0.6'], ...(CLUB_ON ? [[`${SITE}/club`, '0.7']] : []), ...urls].map(([u, pr]) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join('\n')}
+${[[`${SITE}/`, '1.0'], [`${SITE}/encargos`, '0.6'], ...(CLUB_ON ? [[`${SITE}/club`, '0.7']] : []), ...urls].map(([u, pr]) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join('\n')}
 </urlset>
 `;
   await fs.writeFile(path.join(out, 'sitemap.xml'), xml);

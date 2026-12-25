@@ -60,6 +60,7 @@ En vez de renombrar fotos a mano, hacés una planilla (la guardás como CSV) y l
 
 ## 4. Tipos y logos
 - **Tipos:** se asignan solos por palabras del nombre de la carpeta y del producto. Para corregir o sumar palabras, editá `tools/tipos.json` y volvé a correr el build.
+- **Estilos:** colores y tipografías en `site/tokens.css`, piezas compartidas en `site/ui.css` y lo propio de la portada en `site/app.css`.
 - **Logos de marcas:** ya vienen cargados los 13 en `site/logos/`. Para sumar o cambiar uno, guardalo ahí con el nombre de la marca en minúsculas y con guiones (ej. `rick-owens`) (`.webp`, `.png` o `.svg`, cuadrado y con su fondo). No hace falta correr el build. Si una marca muestra el nombre en texto en vez del logo, el nombre del archivo no coincide con el de la carpeta: el build te muestra el nombre exacto.
 
 ## 5. Precios (opcional)

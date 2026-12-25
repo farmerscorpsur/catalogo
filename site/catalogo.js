@@ -143,6 +143,8 @@
   const brandBySlug = new Map(data.brands.map((b) => [b.slug, b]));
   const prodById = new Map(data.products.map((x) => [x.id, x]));
   const slugOf = (s) => norm(s).replace(/&/g, ' y ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // Debe coincidir con productPath() de tools/pages.mjs.
+  const productPath = (p) => 'p/' + slugOf(p.name).slice(0, 70).replace(/-+$/, '') + '-' + p.id.split('-').pop();
   // misma regla que tools/pages.mjs → página estática con foto para compartir
   const productUrl = (p) => `${location.origin}/p/${slugOf(p.name).slice(0, 70).replace(/-+$/, '')}-${p.id.split('-').pop()}`;
   data.products.forEach((p) => { p.tipoSlug = slugOf(p.tipo || 'otros'); });
@@ -545,7 +547,7 @@ ${productUrl(p)}`;
     const a = document.createElement('a');
     a.className = 'card hc'; a.href = `#p=${p.id}`;
     const inCart = !!cartEntry(p.id);
-    a.innerHTML = `<span class="ph"><img loading="lazy" decoding="async" src="${esc(p.thumb)}" alt="${esc(p.name)}">${encBadge}` +
+    a.innerHTML = `<span class="ph"><img loading="lazy" decoding="async" src="${esc(p.thumb)}" srcset="${esc(p.thumb)} 360w, ${esc(p.img)} 600w" sizes="(min-width:1400px) 19vw, (min-width:1000px) 24vw, 32vw" alt="${esc(p.name)}">${encBadge}` +
       `<button type="button" class="qa${inCart ? ' in' : ''}" data-id="${esc(p.id)}" aria-label="${inCart ? `Tu pedido tiene ${esc(p.name)}` : `Agregar ${esc(p.name)} a tu pedido`}">${QA_SVG}</button></span>` +
       `<span class="bm">${esc(p.brand)}</span><span class="nm">${esc(p.name)}</span>` +
       `<span class="hp">${priceSpan(p)}</span>${cashLine(p)}`;
@@ -811,17 +813,15 @@ ${productUrl(p)}`;
   }
   function tile(p, i) {
     const d = document.createElement('div');
-    d.className = 'tile'; d.dataset.i = i; d.setAttribute('role', 'button'); d.setAttribute('tabindex', '0');
+    d.className = 'tile'; d.dataset.i = i;
+    const href = esc(productPath(p));
     const inCart = !!cartEntry(p.id);
     d.innerHTML =
-      `<span class="ph"><img loading="lazy" decoding="async" src="${esc(p.thumb)}" alt="">${encBadge}` +
+      `<span class="ph"><a class="pl" href="${href}" tabindex="-1" aria-hidden="true"><img loading="lazy" decoding="async" src="${esc(p.thumb)}" srcset="${esc(p.thumb)} 360w, ${esc(p.img)} 600w" sizes="(min-width:1400px) 19vw, (min-width:1000px) 24vw, 32vw" alt=""></a>${encBadge}` +
       `<button type="button" class="qa${inCart ? ' in' : ''}" data-i="${i}" aria-label="${inCart ? `Tu pedido tiene ${esc(p.name)}. Tocalo para verlo.` : `Agregar ${esc(p.name)} a tu pedido`}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2V3a1 1 0 0 1 1-1Zm0 4H4v14h16V6h-2v1H6V6Zm2-2v3h8V4H8Z"/></svg></button></span>` +
-      `<span class="nm">${esc(p.name)}</span>` +
+      `<a class="tl" href="${href}"><span class="nm">${esc(p.name)}</span></a>` +
       `<span class="meta"><span class="bm">${esc(p.brand)}</span>${p.num != null ? `<span>#${p.num}</span>` : ''}${priceSpan(p)}</span>` +
       cashLine(p);
-    d.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(i); }
-    });
     return d;
   }
   let entrada = false; // true justo después de buscar o filtrar: los primeros resultados entran escalonados
@@ -1020,7 +1020,7 @@ ${productUrl(p)}`;
       $('#dRel').replaceChildren(...pick.map((q) => {
         const a = document.createElement('a');
         a.className = 'card'; a.href = `#p=${q.id}`;
-        a.innerHTML = `<span class="ph"><img loading="lazy" decoding="async" src="${esc(q.thumb)}" alt="${esc(q.name)}"></span><span class="nm">${esc(q.name)}</span><span class="bm">${esc(q.brand)}</span>`;
+        a.innerHTML = `<span class="ph"><img loading="lazy" decoding="async" src="${esc(q.thumb)}" srcset="${esc(q.thumb)} 360w, ${esc(q.img)} 600w" sizes="(min-width:1400px) 19vw, (min-width:1000px) 24vw, 32vw" alt="${esc(q.name)}"></span><span class="nm">${esc(q.name)}</span><span class="bm">${esc(q.brand)}</span>`;
         return a;
       }));
       rw.hidden = false;
@@ -1067,7 +1067,10 @@ ${productUrl(p)}`;
       if (cartEntry(p.id)) openCart(); else addToCart(p.id);
       return;
     }
-    const t = e.target.closest('.tile'); if (t) open(+t.dataset.i);
+    const t = e.target.closest('.tile'); if (!t) return;
+    // ctrl/cmd/shift: el enlace abre la página del producto en otra pestaña
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); open(+t.dataset.i);
   });
   $('#close').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
@@ -1389,7 +1392,11 @@ ${productUrl(p)}`;
       try { await navigator.clipboard.writeText(promo.cupon || 'BIENVENIDO10'); toast('Cupón copiado'); }
       catch { toast('Tu cupón es ' + (promo.cupon || 'BIENVENIDO10')); }
     });
-    const openW = () => { try { if (!wl.open && !$('#aviso').open && !dlg.open && !$('#cart').open && !$('#quoteDlg').open && !$('#sizeDlg').open) wl.showModal(); } catch {} };
+    const openW = () => {
+      // primero se resuelve el aviso de cookies; el popup aparece después
+      if (document.querySelector('.consent')) { document.addEventListener('sb:consent', () => setTimeout(openW, 1500), { once: true }); return; }
+      try { if (!wl.open && !$('#aviso').open && !dlg.open && !$('#cart').open && !$('#quoteDlg').open && !$('#sizeDlg').open) wl.showModal(); } catch {}
+    };
     const deep = () => { const h = new URLSearchParams(location.hash.slice(1)); return h.has('p') || h.has('marca') || h.has('tipo') || h.has('color') || h.has('q') || h.has('outfit') || h.has('ver') || h.has('cotizar'); };
     if (!cart.length && !deep()) {
       // esperar a que la persona vea las puertas Stock/Encargues: abre al scrollear o a los 12 s
@@ -1648,15 +1655,20 @@ ${productUrl(p)}`;
         return b;
       }));
     }
-    function saveLook() {
+    const askName = (def) => new Promise((res) => {
+      const d = $('#nameDlg'), inp = $('#nmIn');
+      inp.value = def; d.returnValue = '';
+      d.addEventListener('close', () => res(d.returnValue === 'ok' ? (inp.value.trim() || def) : null), { once: true });
+      d.showModal(); inp.select();
+    });
+    async function saveLook() {
       const items = Object.assign({}, sel);
       const n = SLOTS.filter((s) => items[s.id]).length;
       if (n < 2) { toast('Elegí al menos 2 prendas para guardar.'); return; }
       const list = loadSaved();
       const def = 'Look ' + (list.length + 1);
-      let name = '';
-      try { name = (prompt('Nombre del look', def) || '').trim(); } catch (e) { name = ''; }
-      if (!name) name = def;
+      const name = await askName(def);
+      if (!name) return;
       list.unshift({ name, items, ts: Date.now() });
       putSaved(list.slice(0, 24)); renderSaved();
       toast('Guardamos «' + name + '».');
@@ -1697,12 +1709,12 @@ ${productUrl(p)}`;
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const x = cv.getContext('2d');
       const g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#171a22'); g.addColorStop(1, '#050505');
+      g.addColorStop(0, '#f7f7f7'); g.addColorStop(1, '#ededed');
       x.fillStyle = g; x.fillRect(0, 0, W, H);
       x.textAlign = 'center';
-      x.fillStyle = '#ededed'; x.font = '700 40px "Space Grotesk", Arial, sans-serif';
+      x.fillStyle = '#050505'; x.font = '700 40px "Space Grotesk", Arial, sans-serif';
       x.fillText('SUPPLY BA', W / 2, 66);
-      x.fillStyle = '#8a8a8a'; x.font = '500 15px "Space Grotesk", Arial, sans-serif';
+      x.fillStyle = '#5a5a5a'; x.font = '500 15px "Space Grotesk", Arial, sans-serif';
       x.fillText('M I   O U T F I T', W / 2, 90);
       imgs.forEach((o, i) => {
         const cx = i % cols, cy = Math.floor(i / cols);
@@ -1713,11 +1725,11 @@ ${productUrl(p)}`;
           const w = o.im.width * r, h = o.im.height * r;
           x.drawImage(o.im, ox + (cw - w) / 2, oy + (ch - h) / 2, w, h);
         }
-        x.fillStyle = '#8a8a8a'; x.font = '700 11px "JetBrains Mono", monospace';
+        x.fillStyle = '#5a5a5a'; x.font = '700 11px "JetBrains Mono", monospace';
         x.fillText(o.s.label.toUpperCase(), ox + cw / 2, oy + ch + 16);
       });
-      x.fillStyle = '#8a8a8a'; x.font = '500 15px "Space Grotesk", Arial, sans-serif';
-      x.fillText('supplyba.com', W / 2, H - 26);
+      x.fillStyle = '#5a5a5a'; x.font = '500 15px "Space Grotesk", Arial, sans-serif';
+      x.fillText('catalogo.supplyba.store', W / 2, H - 26);
       try {
         await new Promise((res) => cv.toBlob((bl) => {
           if (!bl) { res(); return; }

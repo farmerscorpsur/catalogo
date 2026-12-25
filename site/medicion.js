@@ -60,17 +60,17 @@
   const banner = () => {
     const b = document.createElement('div');
     b.className = 'consent'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Aviso de cookies');
-    b.innerHTML = '<p>Usamos cookies de Meta y Google para medir qué productos se miran y mostrarte anuncios relevantes. Podés aceptarlas o seguir solo con las necesarias.</p>' +
+    b.innerHTML = '<p>Usamos cookies de Meta y Google para medir visitas y mostrarte anuncios.</p>' +
       '<div><button type="button" class="c-no">Solo necesarias</button><button type="button" class="c-ok">Aceptar</button></div>';
     const st = document.createElement('style');
-    st.textContent = '.consent{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;max-width:520px;margin:0 auto;background:rgba(15,16,21,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;color:#ededed;font:400 13.5px/1.5 "Space Grotesk",system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)}' +
-      '.consent p{margin:0;flex:1 1 240px;color:#c3c8cf}.consent div{display:flex;gap:8px}' +
-      '.consent button{min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font:600 13px "Space Grotesk",system-ui,sans-serif;cursor:pointer}' +
+    st.textContent = '.consent{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;max-width:520px;margin:0 auto;background:rgba(15,16,21,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:#ededed;font:400 13px/1.4 "Space Grotesk",system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)}' +
+      '.consent p{margin:0;flex:1 1 150px;color:#c3c8cf}.consent div{display:flex;gap:8px}' +
+      '.consent button{min-height:40px;padding:0 12px;white-space:nowrap;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font:600 13px "Space Grotesk",system-ui,sans-serif;cursor:pointer}' +
       '.consent .c-ok{background:#ededed;color:#000;border:0}' +
       '@media(min-width:860px){.consent{bottom:calc(20px + env(safe-area-inset-bottom))}}' +
       '[data-theme="light"] .consent{background:rgba(255,255,255,.97);color:#111;border-color:rgba(0,0,0,.12);box-shadow:0 12px 40px rgba(0,0,0,.18)}[data-theme="light"] .consent p{color:#4a4f57}[data-theme="light"] .consent button{border-color:rgba(0,0,0,.2)}[data-theme="light"] .consent .c-ok{background:#111;color:#fff}';
     document.head.appendChild(st);
-    const done = (v) => { try { localStorage.setItem(KEY, v); } catch {} b.remove(); if (v === 'si') load(); };
+    const done = (v) => { try { localStorage.setItem(KEY, v); } catch {} b.remove(); if (v === 'si') load(); document.dispatchEvent(new Event('sb:consent')); };
     b.querySelector('.c-ok').addEventListener('click', () => done('si'));
     b.querySelector('.c-no').addEventListener('click', () => done('no'));
     document.body.appendChild(b);

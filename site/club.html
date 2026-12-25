@@ -11,13 +11,17 @@
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Supply BA">
+<meta property="og:locale" content="es_AR">
 <meta property="og:title" content="Club Supply BA">
 <meta property="og:description" content="Un sticker nuevo por mes con tu compra. Juntalos y subí de nivel VIP.">
 <meta property="og:url" content="https://catalogo.supplyba.store/club">
 <meta property="og:image" content="https://catalogo.supplyba.store/brand/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://catalogo.supplyba.store/brand/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Club Supply BA","url":"https://catalogo.supplyba.store/club","description":"Un sticker nuevo por mes con tu compra. Juntalos y subí de nivel VIP.","isPartOf":{"@type":"WebSite","name":"Supply BA","url":"https://catalogo.supplyba.store/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://catalogo.supplyba.store/"},{"@type":"ListItem","position":2,"name":"Club","item":"https://catalogo.supplyba.store/club"}]}}</script>
+<link rel="preload" as="font" type="font/woff2" href="fonts/space-grotesk-latin-wght-normal.woff2" crossorigin>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
 <script src="tema.js"></script>
 <link rel="stylesheet" href="estatico.css">
 <script src="medicion.js" defer></script>
@@ -46,7 +50,7 @@
 .scard.black{border-color:#ededed;box-shadow:0 30px 60px -24px rgba(0,0,0,.8),0 0 0 1px #ededed}
 .scard .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative;z-index:1}
 .scard .wm{width:52px;height:52px;object-fit:contain}
-.scard .lvl{font:700 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;border:1px solid currentColor;padding:6px 9px}
+.scard .lvl{font:700 12px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;border:1px solid currentColor;padding:6px 9px}
 .scard .chip{display:none}
 .scard .code{font:700 clamp(22px,5.4vw,30px)/1 var(--mono);letter-spacing:.08em;font-variant-numeric:tabular-nums;position:relative;z-index:1}
 .scard .meta{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;position:relative;z-index:1}
@@ -129,8 +133,8 @@
 .slot.own .stk::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);mix-blend-mode:overlay;pointer-events:none}
 .slot.av:not(.own) .stk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16;filter:grayscale(1)}
 .slot.lock .stk{opacity:.4}
-.slot small{font:600 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.slot .tag{font:700 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
+.slot small{font:600 12px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.slot .tag{font:700 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
 .slot.pop .stk{animation:stkpop .55s cubic-bezier(.16,1,.3,1)}
 @keyframes stkpop{0%{transform:scale(.6) rotate(-14deg)}70%{transform:scale(1.06) rotate(2deg)}100%{transform:scale(1) rotate(var(--r,-3deg))}}
 .albact{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
@@ -146,7 +150,7 @@
 <body>
 <header class="top"><div class="bar">
   <a class="logo" href="./" aria-label="Supply BA, ir al catálogo"><img class="iso" src="brand/isotipo.webp" width="44" height="44" alt="Supply BA"></a>
-  <nav class="nav" aria-label="Secciones"><a href="./#ver=todo">Catálogo</a><a href="encargos.html">Encargos</a><a href="club" aria-current="page">Club</a></nav>
+  <nav class="nav" aria-label="Secciones"><a href="./#ver=todo">Catálogo</a><a href="encargos">Encargos</a><a href="club" aria-current="page">Club</a></nav>
 </div></header>
 
 <main id="club">
@@ -177,10 +181,10 @@
       </form>
       <div class="joined" id="joined" hidden>
         <div class="acts">
-          <a class="btn main" id="jWa" href="#" target="_blank" rel="noopener">Avisar por WhatsApp</a>
+          <a class="btn main" id="jWa" href="https://wa.me/5491144785658" target="_blank" rel="noopener">Avisar por WhatsApp</a>
           <button class="btn" type="button" id="jCopy">Copiar código</button>
         </div>
-        <a class="btn" id="jAsk" href="#" target="_blank" rel="noopener">¿En qué nivel estoy?</a>
+        <a class="btn" id="jAsk" href="https://wa.me/5491144785658" target="_blank" rel="noopener">¿En qué nivel estoy?</a>
         <button class="lnk" type="button" id="jReset">No soy yo / usar otro nombre</button>
       </div>
       <form class="codef" id="codeForm" autocomplete="off">
@@ -202,7 +206,7 @@
   </div>
   <div class="album" id="album"></div>
   <div class="albact">
-    <a class="btn main" id="albWa" href="#" target="_blank" rel="noopener">Validar mis stickers por WhatsApp</a>
+    <a class="btn main" id="albWa" href="https://wa.me/5491144785658" target="_blank" rel="noopener">Validar mis stickers por WhatsApp</a>
   </div>
 
   <h2 class="sec">✦ Los niveles</h2>
@@ -221,7 +225,7 @@
 
 <footer>
   <span>✦ Supply BA · Lomas de Zamora, Buenos Aires · Encargue y stock · Envíos a todo el país</span>
-  <span><a href="./">Catálogo</a> · <a href="encargos.html">Cómo funciona el encargue</a> · <a href="https://instagram.com/supply_ba_" target="_blank" rel="noopener">Instagram</a></span>
+  <span><a href="./">Catálogo</a> · <a href="encargos">Cómo funciona el encargue</a> · <a href="https://instagram.com/supply_ba_" target="_blank" rel="noopener">Instagram</a></span>
 </footer>
 
 <script src="club.js"></script>
