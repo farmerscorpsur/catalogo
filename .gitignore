@@ -17,6 +17,6 @@ out_test/
 edge_preview/
 
 # Datos que arma tools/publicar.mjs
-site/panel/datos.json
+compartido/panel.gen.mjs
 site/_redirects
 .panel-local/

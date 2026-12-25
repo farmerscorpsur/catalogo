@@ -16,6 +16,12 @@ export async function leerCambios(dir) {
   return Promise.all(nombres.map(async (archivo) => ({ ...JSON.parse(await fs.readFile(path.join(dir, archivo), 'utf8')), archivo })));
 }
 
+export async function archivosPanel(datosPanel) {
+  const dir = path.resolve(import.meta.dirname, '..', 'panel'), r = { 'datos.json': datosPanel };
+  for (const f of await fs.readdir(dir)) r[f] = await fs.readFile(path.join(dir, f), 'utf8');
+  return r;
+}
+
 export async function publicar(site, dirCambios) {
   const leer = async (f) => JSON.parse(await fs.readFile(path.join(site, f), 'utf8'));
   const data = await leer('data/products.json'), cfg = await leer('config.json');
@@ -26,14 +32,13 @@ export async function publicar(site, dirCambios) {
   const hayFoto = await Promise.all(data.products.map((p) => fs.access(path.join(site, p.thumb)).then(() => true, () => false)));
   data.products = data.products.filter((p, i) => hayFoto[i] || (avisos.push(`${p.id}: falta la foto, no se publica`), false));
 
-  // panel: todo, incluidos los ocultos y las marcas vacías. Lo sirve functions/panel solo con login.
-  await fs.mkdir(path.join(site, 'panel'), { recursive: true });
-  await fs.writeFile(path.join(site, 'panel', 'datos.json'), JSON.stringify({
+  // panel: todo, incluidos los ocultos y las marcas vacías. No va en site/: lo entrega functions/panel solo con login.
+  const datosPanel = JSON.stringify({
     generado: new Date().toISOString(), aplicados: cambios.map((c) => c.archivo), avisos, tipos: TIPOS,
     contado: cfg.precios?.contado?.porcentaje || 0, moneda: cfg.moneda || 'ARS', cotizacion: cfg.precios?.cotizacion || 'blue', respaldo: cfg.precios?.cotizacionRespaldo || 0,
     marcas: data.brands.map(({ name, slug, logo }) => ({ name, slug, logo })),
     productos: data.products.map(({ id, brandSlug, num, name, tipo, talles, price, thumb, img, oculto }) => ({ id, brandSlug, num, name, tipo, talles, price, thumb, img, oculto })),
-  }));
+  });
 
   // links viejos de productos a los que se les cambió el nombre
   const visibles = data.products.filter((p) => !p.oculto);
@@ -47,7 +52,7 @@ export async function publicar(site, dirCambios) {
   await fs.writeFile(path.join(site, 'config.json'), JSON.stringify(cfg, null, 2) + '\n');
   await computeColors(site);
   await assignColores(site);
-  return { cambios: cambios.length, avisos, ...(await buildPages(site)) };
+  return { datosPanel, cambios: cambios.length, avisos, ...(await buildPages(site)) };
 }
 
 if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
@@ -62,6 +67,7 @@ if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) {
     process.exit(1);
   }
   const r = await publicar(site, path.join(raiz, 'datos', 'cambios'));
+  await fs.writeFile(path.join(raiz, 'compartido', 'panel.gen.mjs'), `export default ${JSON.stringify(await archivosPanel(r.datosPanel))};\n`);
   r.avisos.forEach((a) => console.warn('  ! ' + a));
   console.log(`Publicado: ${r.cambios} tandas del panel · ${r.products} productos · ${r.brands} marcas · ${r.tipos} categorías`);
 }

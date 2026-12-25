@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { repo, atender, credencial, ENV } from './falso.mjs';
 import { aplicar, validarOp, recontar, rutaProducto, TIPOS, RE_ID } from '../compartido/cambios.mjs';
+import { servir } from '../compartido/archivos.mjs';
 import { consolidar } from '../tools/consolidar.mjs';
 
 const O = 'https://catalogo.supplyba.store';
@@ -35,6 +36,17 @@ test('sin login válido no entra nadie, ni a la página ni a los datos', async (
   assert.equal(ok.headers.get('Access-Control-Allow-Origin'), null);
   assert.match(ok.headers.get('Cache-Control'), /no-store/);
   assert.match(ok.headers.get('Content-Security-Policy'), /script-src 'self';/);
+});
+
+test('los archivos del panel no están en la parte pública y solo se entregan los que existen', async () => {
+  await assert.rejects(fs.access('site/panel'));
+  const a = { 'index.html': 'inicio', 'factura.html': 'factura', 'datos.json': '{}' };
+  const r = (p) => servir(new Request(O + p), a);
+  assert.equal(await r('/panel/').text(), 'inicio');
+  assert.equal(await r('/panel/factura').text(), 'factura');
+  assert.equal(r('/panel/datos.json').headers.get('Content-Type'), 'application/json');
+  assert.equal(r('/panel').headers.get('Location'), '/panel/');
+  for (const p of ['/panel/nada', '/panel/constructor', '/panel/__proto__', '/panel/..%2fpackage.json', '/panel/api/nada']) assert.equal(r(p).status, 404, p);
 });
 
 test('otro sitio no puede mandar cambios en nombre de la persona', async () => {
