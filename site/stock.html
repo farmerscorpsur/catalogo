@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stock, drop 06 — Supply BA</title>
+<meta name="description" content="Lo que trajimos en el drop 06 de Supply BA: remeras, shorts, gorras, cinturones y accesorios en stock, listos para enviar.">
+<meta name="theme-color" content="#050505">
+<link rel="canonical" href="https://catalogo.supplyba.store/stock">
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Supply BA">
+<meta property="og:title" content="Drop 06, en stock — Supply BA">
+<meta property="og:description" content="Entrá al local y mirá lo que trajimos.">
+<meta property="og:url" content="https://catalogo.supplyba.store/stock">
+<meta property="og:image" content="https://catalogo.supplyba.store/brand/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stock.css">
+<script src="medicion.js" defer></script>
+<script type="module" src="stock.js"></script>
+</head>
+<body>
+<div id="recorrido" aria-hidden="true"></div>
+<canvas id="local" role="img" aria-label="Local en 3D con los productos del drop 06. Con las flechas pasás de un producto a otro; en «Ver en lista» están todos."></canvas>
+<div id="rotulos" aria-hidden="true"></div>
+<div id="carga"><img src="brand/wordmark-cromo.webp" alt="Supply BA"><p>abriendo el local <b>000</b></p></div>
+<header>
+  <a class="iso" href="/" aria-label="Supply BA, volver al catálogo"><img src="brand/isotipo.webp" width="44" height="44" alt=""></a>
+  <h1>Drop 06 <span>/ stock</span></h1>
+  <div class="acc"><button type="button" id="modo" aria-pressed="false">Ver en lista</button><a href="/">Catálogo</a></div>
+</header>
+<div id="capitulo"></div>
+<p id="ayuda"><span></span></p>
+<section id="cierre" inert><p>hasta acá el 2026. nos vemos el año que viene.</p><div><button type="button" id="verlista">Ver todo en lista</button><button type="button" id="volver">Volver a la entrada</button></div></section>
+<div id="barra" aria-hidden="true"><i id="avance"></i></div>
+<nav id="secciones" aria-label="Productos en stock"></nav>
+<main id="lista" hidden></main>
+<aside id="ficha" aria-live="polite" hidden></aside>
+<noscript><p class="nojs">Para ver el stock necesitás JavaScript activado. También podés entrar a <a href="https://supplyba.com.ar">supplyba.com.ar</a>.</p></noscript>
+</body>
+</html>
