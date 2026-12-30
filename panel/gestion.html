@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="format-detection" content="telephone=no">
+  <title>Gestión · Supply BA</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../brand/favicon-32.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="gestion.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <nav aria-label="Secciones del panel">
+        <a href="./">Productos</a>
+        <a href="gestion" aria-current="page">Gestión</a>
+        <a href="factura" target="_blank" rel="noopener">Factura</a>
+      </nav>
+      <div class="live"><span class="dot"></span><span id="liveText">en vivo</span></div>
+      <div id="whoami" class="who"></div>
+    </header>
+
+    <main id="view" class="view"><div class="empty">Cargando…</div></main>
+
+    <button id="fab" class="fab" aria-label="Agregar">+</button>
+
+    <nav class="tabbar">
+      <button data-tab="panel" class="active"><span class="ic">◈</span>Panel</button>
+      <button data-tab="ventas"><span class="ic">$</span>Ventas</button>
+      <button data-tab="argenreps"><span class="ic">✦</span>ArgenReps</button>
+      <button data-tab="redes"><span class="ic">↗</span>Redes</button>
+      <button data-tab="mas"><span class="ic">≡</span>Más</button>
+    </nav>
+  </div>
+
+  <div id="sheetWrap" class="sheet-wrap hidden">
+    <div class="sheet-backdrop" data-action="close-sheet"></div>
+    <section id="sheet" class="sheet" role="dialog" aria-modal="true"></section>
+  </div>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="chart.js" defer></script>
+  <script src="gestion.js" defer></script>
+</body>
+</html>

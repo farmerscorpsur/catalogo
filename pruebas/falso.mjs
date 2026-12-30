@@ -4,6 +4,7 @@ import { onRequest as puerta } from '../functions/panel/_middleware.js';
 import { onRequestGet as estado } from '../functions/panel/api/estado.js';
 import { onRequestPost as fotos } from '../functions/panel/api/fotos.js';
 import { onRequestPost as publicar } from '../functions/panel/api/publicar.js';
+import { onRequest as gestion } from '../functions/panel/api/gestion/[[ruta]].js';
 
 export const EQUIPO = 'prueba.cloudflareaccess.com', AUD = 'a'.repeat(64);
 export const ENV = { ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, PANEL_USUARIOS: 'uno@example.com=Uno, dos@example.com=Dos', GITHUB_TOKEN: 'token-de-prueba' };
@@ -45,7 +46,8 @@ export function repo({ alGuardar } = {}) {
 // Misma cadena que arma Cloudflare: puerta → acción o archivo.
 const RUTAS = { 'GET /panel/api/estado': estado, 'POST /panel/api/fotos': fotos, 'POST /panel/api/publicar': publicar };
 export function atender(request, env = ENV, archivo = async () => new Response('archivo del panel', { headers: { 'Access-Control-Allow-Origin': '*' } })) {
-  const data = {}, fn = RUTAS[`${request.method} ${new URL(request.url).pathname}`];
-  const ctx = { request, env, data };
+  const { pathname } = new URL(request.url), g = '/panel/api/gestion/';
+  const data = {}, fn = pathname.startsWith(g) ? gestion : RUTAS[`${request.method} ${pathname}`];
+  const ctx = { request, env, data, params: { ruta: pathname.slice(g.length).split('/').filter(Boolean) } };
   return puerta({ ...ctx, next: () => (fn ? fn(ctx) : archivo(request)) });
 }
