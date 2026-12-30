@@ -64,7 +64,7 @@ const TIPOS = {
 const DEFAULT_CONFIG = {
   dolar: 1660,
   comisiones: { 'Efectivo': 0, 'Transferencia': 0, 'Mercado Pago': 0, 'Tarjeta (link MP)': 0, 'USDT / Cripto': 0, 'Otro': 0 },
-  cuentas: ['Supply · Instagram', 'Supply · TikTok', 'ArgenReps · TikTok', 'ArgenReps · Instagram', 'ArgenReps · Discord'],
+  cuentas: ['Supply · Instagram', 'Supply · TikTok', 'Supply · Facebook', 'ArgenReps · TikTok', 'ArgenReps · Instagram', 'ArgenReps · Discord'],
   objetivo_mensual: { supply: 0, argenreps: 0 },
 };
 const PERIODOS = [['fechas', 'Elegir fechas'], ['hoy', 'Hoy'], ['7d', '7 días'], ['30d', '30 días'], ['mes', 'Este mes'], ['mesant', 'Mes pasado'], ['todo', 'Todo']];
@@ -370,18 +370,29 @@ function viewVentas() {
 }
 
 function cuentasDe(prefijo) { return cfg().cuentas.filter((c) => !prefijo || c.toLowerCase().startsWith(prefijo)); }
+// Una carga con `desde` cubre un tramo: cuenta solo si el período elegido la contiene entera, porque no se puede partir.
+const cargaEn = (x, r) => enRango(x.fecha, r) && (!r || !x.desde || x.desde >= r[0]);
+const tramo = (x) => `${fechaLarga(x.desde)} al ${fechaLarga(x.fecha)}`;
+const fechaLarga = (f) => f.split('-').reverse().join('/');
+const METRICAS = [['views', 'Views'], ['alcance', 'Alcance'], ['interacciones', 'Interacciones'], ['likes', 'Me gusta'], ['comentarios', 'Comentarios'],
+  ['compartidos', 'Compartidos'], ['visitas', 'Visitas al perfil'], ['clics_link', 'Clics al link'], ['consultas', 'Consultas'],
+  ['nuevos', 'Seguidores nuevos'], ['bajas', 'Dejaron de seguir'], ['publicaciones', 'Publicaciones']];
 function statsCuenta(cuenta, r = rango()) {
   const rows = S.data.redes.filter((x) => x.cuenta === cuenta).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id);
-  const en = rows.filter((x) => enRango(x.fecha, r));
+  const en = rows.filter((x) => cargaEn(x, r));
   const conSeg = rows.filter((x) => x.seguidores != null && (!r || x.fecha <= r[1]));
   const fin = conSeg.at(-1);
   // Se compara contra el último dato anterior al período; si no hay, contra el primero de adentro
   const base = (r && conSeg.filter((x) => x.fecha < r[0]).at(-1)) || conSeg[0];
   const total = (k) => (en.some((x) => x[k] != null) ? sum(en, (x) => x[k]) : null);
-  return { last: rows.at(-1), fin, crecio: fin && fin !== base && enRango(fin.fecha, r) ? fin.seguidores - base.seguidores : null,
-    views: total('views'), likes: total('likes'), publicaciones: total('publicaciones'), consultas: total('consultas') };
+  const tramos = en.filter((x) => x.desde && x.nuevos != null);
+  const medido = fin && fin !== base && enRango(fin.fecha, r) ? fin.seguidores - base.seguidores : null;
+  return { last: rows.at(-1), fin, tot: Object.fromEntries(METRICAS.map(([k]) => [k, total(k)])),
+    crecio: medido == null && !tramos.length ? null : (medido || 0) + sum(tramos, (x) => x.nuevos - (x.bajas || 0)),
+    sinBajas: tramos.some((x) => x.bajas == null),
+    afuera: rows.filter((x) => x.desde && !cargaEn(x, r) && x.fecha >= r[0] && x.desde <= r[1]) };
 }
-function canalDeCuenta(c) { const l = c.toLowerCase(); return l.includes('instagram') ? 'Instagram' : l.includes('tiktok') ? 'TikTok' : l.includes('discord') ? 'Discord' : null; }
+function canalDeCuenta(c) { const l = c.toLowerCase(); return l.includes('instagram') ? 'Instagram' : l.includes('tiktok') ? 'TikTok' : l.includes('discord') ? 'Discord' : l.includes('facebook') ? 'Facebook' : 'Otro'; }
 function negocioDeCuenta(c) { return c.toLowerCase().startsWith('argenreps') ? 'argenreps' : 'supply'; }
 
 function cuentaCard(c) {
@@ -390,21 +401,22 @@ function cuentaCard(c) {
   const vs = S.data.ventas.filter((v) => enRango(v.fecha, r) && v.canal === canal && (v.negocio || 'supply') === negocioDeCuenta(c));
   const dato = (n) => (n == null ? '—' : num(n));
   const crecio = s.crecio == null ? '—' : `<span class="${s.crecio >= 0 ? 'pos' : 'neg'}">${s.crecio >= 0 ? '+' : ''}${num(s.crecio)}</span>`;
-  const extra = [['Me gusta', s.likes], ['Publicaciones', s.publicaciones], ['Consultas', s.consultas]].filter((x) => x[1] != null).map(([l, n]) => `${l}: ${num(n)}`);
-  if (s.consultas && vs.length) extra.push(`Cierre ${pct(vs.length / s.consultas)}`);
+  const extra = METRICAS.filter(([k]) => k !== 'views' && s.tot[k] != null).map(([k, l]) => `<span>${l} <b>${num(s.tot[k])}</b></span>`);
+  if (s.tot.consultas && vs.length) extra.push(`<span>Cierre <b>${pct(vs.length / s.tot.consultas)}</b></span>`);
   return `<div class="card"><div class="item" data-action="nueva-red" data-cuenta="${esc(c)}">
     <div class="main"><div class="t">${esc(c)}</div><div class="d">${s.fin ? 'Dato del ' + fmtDate(s.fin.fecha) : s.last ? 'Sin datos hasta esa fecha' : 'Sin datos — tocá para cargar'}</div></div>
     <div class="r"><div class="a">${dato(s.fin?.seguidores)}</div><div class="m muted">seguidores</div></div></div>
-    <div class="row3"><div class="kpi"><div class="l">Crecimiento</div><div class="v">${crecio}</div></div>
-    <div class="kpi"><div class="l">Views</div><div class="v">${dato(s.views)}</div></div>
+    <div class="row3"><div class="kpi"><div class="l">Crecimiento</div><div class="v">${crecio}</div>${s.sinBajas ? '<div class="s">sin restar bajas</div>' : ''}</div>
+    <div class="kpi"><div class="l">Views</div><div class="v">${dato(s.tot.views)}</div></div>
     <div class="kpi"><div class="l">Ventas</div><div class="v">${vs.length}</div><div class="s">${short(sum(vs, (v) => vm(v).gan))} gan.</div></div></div>
-    ${extra.length ? `<div class="hint">${extra.join(' · ')}</div>` : ''}
+    ${extra.length ? `<div class="metricas">${extra.join('')}</div>` : ''}
+    ${s.afuera.map((x) => `<div class="hint">Hay un total del ${tramo(x)}. Para verlo elegí Todo o un período que lo incluya entero.</div>`).join('')}
   </div>`;
 }
 function chartSeguidores(id, cuentas) {
   const colors = ['#d9dbe0', '#1c7a4d', '#b18cff', '#6ea8fe', '#f5b84b', '#ff6b6b'];
   const r = rango();
-  const fechas = [...new Set(S.data.redes.filter((x) => cuentas.includes(x.cuenta) && enRango(x.fecha, r)).map((x) => x.fecha))].sort();
+  const fechas = [...new Set(S.data.redes.filter((x) => cuentas.includes(x.cuenta) && x.seguidores != null && enRango(x.fecha, r)).map((x) => x.fecha))].sort();
   if (!fechas.length) return false;
   chart(id, { type: 'line', data: { labels: fechas.map(fmtDate), datasets: cuentas.map((c, i) => {
     const map = new Map(S.data.redes.filter((x) => x.cuenta === c && x.seguidores != null).map((x) => [x.fecha, x.seguidores]));
@@ -450,16 +462,22 @@ function viewArgenreps() {
 function viewRedes() {
   const cuentas = cfg().cuentas;
   S.afterRender = () => { if (!chartSeguidores('cSeg', cuentas)) qs('#cSeg')?.closest('.card')?.classList.add('hidden'); };
-  const cargas = S.data.redes.filter((x) => enRango(x.fecha, rango()));
+  const r = rango(), cargas = S.data.redes.filter((x) => cargaEn(x, r));
+  const stats = cuentas.map((c) => [negocioDeCuenta(c), statsCuenta(c, r).tot]);
+  const totales = [['views', 'Views totales'], ['alcance', 'Alcance'], ['visitas', 'Visitas al perfil'], ['clics_link', 'Clics al link']].map(([k, l]) => {
+    const de = (n) => sum(stats.filter((x) => x[0] === n), (x) => x[1][k]), hay = stats.some((x) => x[1][k] != null);
+    return kpi(l, hay ? num(de('supply') + de('argenreps')) : '—', hay ? `Supply ${num(de('supply'))}<br>ArgenReps ${num(de('argenreps'))}` : '');
+  }).join('');
   return `<h2>Redes</h2>
   ${selectorPeriodo()}
   <button class="btn primary" data-action="nueva-red">+ Cargar métricas</button>
   <p class="hint">Cargá los números una vez por semana (o por día si querés más detalle). Tocá una cuenta para cargarle datos.</p>
+  <div class="kpis">${totales}</div><br>
   <div class="card"><div class="chart-box tall"><canvas id="cSeg"></canvas></div></div>
   ${cuentas.map(cuentaCard).join('')}
   <h3>Historial</h3>
   <div class="list">${cargas.slice(0, 60).map((x) => `<div class="item" data-action="edit-red" data-id="${x.id}">
-    <div class="main"><div class="t">${esc(x.cuenta)}</div><div class="d">${fmtDate(x.fecha)} · ${esc(x.creado_por || '')}${x.views != null ? ' · ' + num(x.views) + ' views' : ''}${x.consultas != null ? ' · ' + num(x.consultas) + ' consultas' : ''}</div></div>
+    <div class="main"><div class="t">${esc(x.cuenta)}</div><div class="d">${x.desde ? tramo(x) : fmtDate(x.fecha)} · ${esc(x.creado_por || '')}${x.views != null ? ' · ' + num(x.views) + ' views' : ''}${x.consultas != null ? ' · ' + num(x.consultas) + ' consultas' : ''}</div></div>
     <div class="r"><div class="a">${x.seguidores != null ? num(x.seguidores) : '—'}</div></div></div>`).join('') || '<div class="empty">Sin cargas en este período.</div>'}</div>`;
 }
 
@@ -768,6 +786,13 @@ function formRed(r = {}) {
     <div class="row2">${int_in('Seguidores (total)', 'seguidores', r.seguidores)}${int_in('Views del período', 'views', r.views)}</div>
     <div class="row2">${int_in('Likes del período', 'likes', r.likes)}${int_in('Posts / videos subidos', 'publicaciones', r.publicaciones)}</div>
     <div class="row2">${int_in('Consultas / DMs', 'consultas', r.consultas)}${int_in('Clics al link', 'clics_link', r.clics_link)}</div>
+    <details class="more" ${['desde', 'alcance', 'visitas', 'interacciones', 'compartidos', 'comentarios', 'nuevos', 'bajas'].some((k) => r[k] != null) ? 'open' : ''}><summary>Más métricas y total de un período</summary>
+      ${inp('Desde (solo si es el total de varias semanas o meses)', 'desde', r.desde, 'type="date"')}
+      <div class="row2">${int_in('Alcance', 'alcance', r.alcance)}${int_in('Visitas al perfil', 'visitas', r.visitas)}</div>
+      <div class="row2">${int_in('Interacciones', 'interacciones', r.interacciones)}${int_in('Compartidos', 'compartidos', r.compartidos)}</div>
+      <div class="row2">${int_in('Comentarios', 'comentarios', r.comentarios)}${int_in('Seguidores nuevos', 'nuevos', r.nuevos)}</div>
+      ${int_in('Dejaron de seguir', 'bajas', r.bajas)}
+    </details>
     <p class="hint" id="redHint">${prev ? `Último dato (${fmtDate(prev.fecha)}): ${num(prev.seguidores)} seguidores.` : 'Views, likes, posts y consultas: lo que pasó desde la última carga.'}</p>
     <label>Notas<textarea name="notas" rows="2" placeholder="Ej: video viral del hoodie">${esc(r.notas || '')}</textarea></label>
     <button class="btn primary" type="submit">Guardar</button>
@@ -776,9 +801,10 @@ function formRed(r = {}) {
     f.elements.cuenta.addEventListener('change', () => { const l = statsCuenta(f.elements.cuenta.value).last; qs('#redHint', sh).textContent = l ? `Último dato (${fmtDate(l.fecha)}): ${num(l.seguidores)} seguidores.` : 'Primera carga de esta cuenta.'; });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const body = { cuenta: f.elements.cuenta.value, fecha: f.elements.fecha.value, notas: f.elements.notas.value };
-      for (const k of ['seguidores', 'views', 'likes', 'publicaciones', 'consultas', 'clics_link']) body[k] = parseNum(f.elements[k].value);
+      const body = { cuenta: f.elements.cuenta.value, fecha: f.elements.fecha.value, desde: f.elements.desde.value, notas: f.elements.notas.value };
+      for (const k of ['seguidores', ...METRICAS.map((m) => m[0])]) body[k] = parseNum(f.elements[k].value);
       if (!body.cuenta) return toast('Elegí la cuenta', true);
+      if (body.desde && body.desde > body.fecha) return toast('"Desde" tiene que ser anterior a la fecha', true);
       await save(isEdit ? 'PUT' : 'POST', 'redes' + (isEdit ? '/' + r.id : ''), body, 'Métricas guardadas ✓');
     });
   });

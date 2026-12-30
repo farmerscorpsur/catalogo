@@ -143,7 +143,9 @@
   // Fondo del panel claro: hace falta un gris para que el humo se vea, y blanco para darle volumen
   const TONOS = [null, sprite(184, 178, 170), sprite(170, 180, 192), sprite(150, 184, 212)], BLANCO = sprite(255, 255, 255);
   let flota = null, humo = [], ang = 0, vAng = 0, vx = 0, vy = 0;
-  const tope = quieto ? 60 : 320;
+  const RES = .5; // el humo es difuso: a media resolución se ve igual y no traba el celular
+  const tope = quieto ? 60 : 360;
+  let ritmo = 16.7; // milisegundos por cuadro, promediados: si el equipo no llega, sale menos humo
   const boca = () => { const a = ang, dy = -H / 2 + 4; return { x: est.x + W / 2 - Math.sin(a) * dy, y: est.y + H / 2 + Math.cos(a) * dy, dx: Math.sin(a), dy: -Math.cos(a) }; };
   function soltar(x, y, dx, dy, r, vida) {
     if (humo.length >= tope) humo.shift();
@@ -210,7 +212,7 @@
     if (!pitada) return;
     const seg = Math.min(5, (performance.now() - pitada) / 1000);
     pitada = 0; vape.classList.remove('fumando');
-    fuerza = .5 + seg / 5; exhala = Math.round(14 + seg * 17);
+    fuerza = .5 + seg / 5; exhala = Math.round(24 + seg * 32);
     est.caladas--;
     if (est.caladas < 1) setTimeout(cajaNueva, 3000);
     decir(est.caladas < 1 ? 'Se terminó. Ya viene otra cajita.' : (MAX - est.caladas) % 4 === 0 ? FRASES[Math.floor(Math.random() * FRASES.length)] : 'Largá despacio…');
@@ -222,7 +224,7 @@
   let cuadro = 0, previo = 0;
   const despertar = () => { if (!cuadro && est.abierto) { previo = performance.now(); cuadro = requestAnimationFrame(paso); } };
   function paso(ahora) {
-    const k = Math.min(3, (ahora - previo) / 16.7); previo = ahora;
+    const k = Math.min(3, (ahora - previo) / 16.7); ritmo += (Math.min(60, ahora - previo) - ritmo) * .08; previo = ahora;
     const meta = Math.max(-.6, Math.min(.6, vx * .022));
     vAng += (meta - ang) * .09 * k; vAng *= Math.pow(.84, k); ang += vAng * k;
     vx *= Math.pow(.8, k); vy *= Math.pow(.8, k);
@@ -230,25 +232,24 @@
     if (pitada && ahora - pitada > 5500) largar();
     const b = boca();
     if (exhala > 0) {
-      const n = Math.min(exhala, quieto ? 1 : 2); exhala -= n;
+      const gasto = Math.min(exhala, quieto ? 1 : 3), n = ritmo > 28 ? 1 : gasto; exhala -= gasto;
       for (let i = 0; i < n; i++) {
-        const ab = (Math.random() - .5) * 1.1, v = (1.5 + Math.random() * 2.6) * fuerza;
-        soltar(b.x, b.y, (b.dx + ab) * v + vx * .12, b.dy * v + vy * .12, 9 + Math.random() * 11, 190 + Math.random() * 140);
+        const ab = (Math.random() - .5) * 1.5, v = (1.6 + Math.random() * 4.2) * fuerza;
+        soltar(b.x, b.y, (b.dx + ab) * v + vx * .12, b.dy * v + vy * .12, 20 + Math.random() * 27, 260 + Math.random() * 220);
       }
     } else if (pitada && Math.random() < .12 * k) soltar(b.x, b.y, (Math.random() - .5) * .5, -.5, 4, 45);
     vape.style.transform = `translate(${est.x}px,${est.y}px) rotate(${ang}rad)`;
     const enCaja = est.paso === 'caja', gx = enCaja ? innerWidth / 2 : est.x + W / 2, gy = enCaja ? cajaY() - (etapa ? 26 : -30) * S - globo.offsetHeight : est.y - 46;
     globo.style.transform = `translate(${Math.max(8, Math.min(innerWidth - globo.offsetWidth - 8, gx - globo.offsetWidth / 2))}px,${Math.max(8, Math.min(innerHeight - 40, gy))}px)`;
 
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+    g.setTransform(RES, 0, 0, RES, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
     humo = humo.filter((p) => (p.t += k) < p.vida);
     for (const p of humo) {
       const f = p.t / p.vida;
       if (p.aro) { p.dx *= Math.pow(.988, k); p.dy *= Math.pow(.985, k); p.r += .16 * k; }
       else {
         p.dx = p.dx * Math.pow(.95, k) + Math.sin(p.y / 46 + p.s + ahora / 900) * .05 * k;
-        p.dy = p.dy * Math.pow(.95, k) - .026 * k; p.r += .52 * k;
+        p.dy = p.dy * Math.pow(.95, k) - .026 * k; p.r += .8 * k;
       }
       p.x += p.dx * k; p.y += p.dy * k;
       g.globalAlpha = Math.min(1, p.t / 5) * Math.pow(1 - f, 1.4) * .9;
@@ -337,7 +338,7 @@
   // ───────── Arrastre ─────────
   let agarre = null;
   function ubicar() {
-    lienzo.width = innerWidth * Math.min(2, devicePixelRatio || 1); lienzo.height = innerHeight * Math.min(2, devicePixelRatio || 1);
+    lienzo.width = innerWidth * RES; lienzo.height = innerHeight * RES;
     if (est.x == null) { est.x = innerWidth / 2 - W / 2; est.y = innerHeight / 2 - H / 2; }
     if (est.paso === 'caja') pintarCaja();
     est.x = Math.max(-W * .3, Math.min(innerWidth - W * .7, est.x)); est.y = Math.max(0, Math.min(innerHeight - H * .6, est.y));

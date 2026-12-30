@@ -1,4 +1,8 @@
 // Datos de gestión (ventas, encargos, stock, caja, redes). Viven en la base privada D1, nunca en el repo.
+// Columnas de redes sumadas después de crear la base: ensureSchema las agrega si faltan.
+// `desde`: la carga cubre de `desde` a `fecha` y solo cuenta en períodos que la contienen entera.
+const NUEVAS_REDES = ['desde TEXT', 'alcance INTEGER', 'visitas INTEGER', 'interacciones INTEGER', 'compartidos INTEGER',
+  'comentarios INTEGER', 'nuevos INTEGER', 'bajas INTEGER'];
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ventas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,6 +33,7 @@ const SCHEMA = [
     fecha TEXT NOT NULL, cuenta TEXT NOT NULL,
     seguidores INTEGER, views INTEGER, likes INTEGER, publicaciones INTEGER,
     consultas INTEGER, clics_link INTEGER, notas TEXT,
+    ${NUEVAS_REDES.join(', ')},
     creado_por TEXT, creado_en TEXT, editado_por TEXT, editado_en TEXT)`,
   `CREATE TABLE IF NOT EXISTS actividad (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -43,6 +48,12 @@ let lista = null; // base que ya tiene las tablas creadas
 export async function ensureSchema(db) {
   if (lista === db) return;
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
+  const hay = new Set((await db.prepare('PRAGMA table_info(redes)').all()).results.map((c) => c.name));
+  for (const c of NUEVAS_REDES) {
+    if (hay.has(c.split(' ')[0])) continue;
+    try { await db.prepare(`ALTER TABLE redes ADD COLUMN ${c}`).run(); }
+    catch (e) { if (!/duplicate column/i.test(e.message)) throw e; } // otro pedido la agregó al mismo tiempo
+  }
   lista = db;
 }
 
@@ -54,14 +65,16 @@ export const FIELDS = {
     'cliente', 'contacto', 'zona', 'entrega', 'notas'],
   movimientos: ['fecha', 'negocio', 'tipo', 'monto', 'monto_usd', 'medio', 'socio', 'descripcion'],
   productos: ['nombre', 'marca', 'categoria', 'talle', 'proveedor', 'costo', 'precio', 'stock', 'peso_g', 'ingreso', 'notas'],
-  redes: ['fecha', 'cuenta', 'seguidores', 'views', 'likes', 'publicaciones', 'consultas', 'clics_link', 'notas'],
+  redes: ['fecha', 'cuenta', 'seguidores', 'views', 'likes', 'publicaciones', 'consultas', 'clics_link', 'notas',
+    'desde', 'alcance', 'visitas', 'interacciones', 'compartidos', 'comentarios', 'nuevos', 'bajas'],
 };
 
 export const nowISO = () => new Date().toISOString();
 
 const NUMERIC = new Set(['producto_id', 'cantidad', 'costo_unit', 'precio_unit', 'descuento', 'envio_cobrado',
   'costo_envio', 'comision', 'sena', 'monto', 'monto_usd', 'costo', 'precio', 'stock', 'peso_g',
-  'seguidores', 'views', 'likes', 'publicaciones', 'consultas', 'clics_link']);
+  'seguidores', 'views', 'likes', 'publicaciones', 'consultas', 'clics_link',
+  'alcance', 'visitas', 'interacciones', 'compartidos', 'comentarios', 'nuevos', 'bajas']);
 // Campos numéricos obligatorios en la base: si llegan vacíos, se guardan con este valor
 const NOT_NULL_DEFAULT = { cantidad: 1, costo_unit: 0, precio_unit: 0, descuento: 0, envio_cobrado: 0, costo_envio: 0,
   comision: 0, sena: 0, monto: 0, costo: 0, precio: 0, stock: 0 };
@@ -84,7 +97,7 @@ export function pick(table, body, partial = false) {
       if (!Number.isFinite(v) || Math.abs(v) > 1e12) throw new Error(`Valor inválido en ${f}`);
     } else {
       v = String(v).trim().slice(0, f === 'notas' || f === 'descripcion' ? 2000 : 200);
-      if (f === 'fecha' || f === 'ingreso') {
+      if (f === 'fecha' || f === 'ingreso' || f === 'desde') {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error('Fecha inválida');
       }
       if (ENUMS[f] && !ENUMS[f].includes(v)) throw new Error(`Valor inválido en ${f}`);

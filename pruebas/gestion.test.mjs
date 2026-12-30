@@ -53,3 +53,18 @@ test('rechaza datos inválidos y tablas que no existen', async () => {
   assert.equal((await p('GET', 'config')).estado, 404);
   assert.equal((await p('POST', 'actividad', { a: 1 })).estado, 404);
 });
+
+test('una base creada antes de sumar métricas de redes se actualiza sin perder datos', async () => {
+  const db = base();
+  await db.prepare(`CREATE TABLE redes (id INTEGER PRIMARY KEY AUTOINCREMENT, fecha TEXT NOT NULL, cuenta TEXT NOT NULL,
+    seguidores INTEGER, views INTEGER, likes INTEGER, publicaciones INTEGER, consultas INTEGER, clics_link INTEGER, notas TEXT,
+    creado_por TEXT, creado_en TEXT, editado_por TEXT, editado_en TEXT)`).run();
+  await db.prepare("INSERT INTO redes (fecha, cuenta, seguidores) VALUES ('2026-12-30', 'Supply · Instagram', 320)").run();
+  const p = cliente({ ...ENV, DB: db });
+  const viejo = (await p('GET', 'data')).redes[0];
+  assert.deepEqual([viejo.seguidores, viejo.desde, viejo.alcance], [320, null, null]);
+  assert.equal((await p('POST', 'redes', { cuenta: 'Supply · Instagram', desde: '2025-12-02', fecha: '2026-12-29', views: 97350, alcance: 16700, nuevos: 437 })).ok, true);
+  const r = (await p('GET', 'data')).redes.find((x) => x.desde);
+  assert.deepEqual([r.desde, r.views, r.alcance, r.nuevos, r.bajas], ['2025-12-02', 97350, 16700, 437, null]);
+  assert.equal((await p('POST', 'redes', { cuenta: 'X', fecha: '2026-12-29', desde: 'ayer' })).estado, 400);
+});

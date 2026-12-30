@@ -155,3 +155,6 @@ details.more summary { color: var(--chrome); font-size: 14px; padding: 8px 0; cu
 .topbar .live, .topbar .who { color: #b5b5b5; }
 @media (max-width: 640px) { .topbar nav { order: 3; flex: 1 0 100%; margin: 0 -8px; } .topbar nav a { padding: 0 10px; } }
 .fechas { margin: 0 0 12px; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.metricas span { display: flex; justify-content: space-between; gap: 8px; }
+.metricas b { color: var(--text); }
