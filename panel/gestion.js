@@ -67,13 +67,13 @@ const DEFAULT_CONFIG = {
   cuentas: ['Supply · Instagram', 'Supply · TikTok', 'ArgenReps · TikTok', 'ArgenReps · Instagram', 'ArgenReps · Discord'],
   objetivo_mensual: { supply: 0, argenreps: 0 },
 };
-const PERIODOS = [['hoy', 'Hoy'], ['7d', '7 días'], ['30d', '30 días'], ['mes', 'Este mes'], ['mesant', 'Mes pasado'], ['todo', 'Todo']];
+const PERIODOS = [['fechas', 'Elegir fechas'], ['hoy', 'Hoy'], ['7d', '7 días'], ['30d', '30 días'], ['mes', 'Este mes'], ['mesant', 'Mes pasado'], ['todo', 'Todo']];
 const NEGOCIOS = [['todo', 'Todo'], ['supply', 'Supply'], ['argenreps', 'ArgenReps']];
 
 // ───────────────────────── Estado ─────────────────────────
 const S = {
   data: null, version: 0, tab: 'panel', sub: null,
-  periodo: '30d', negocio: 'supply', breakdown: 'categoria', q: '', qStock: '',
+  periodo: '30d', desde: '', hasta: '', negocio: 'supply', breakdown: 'categoria', q: '', qStock: '',
   charts: [], pendingRefresh: false, online: true,
 };
 const cfg = () => ({ ...DEFAULT_CONFIG, ...(S.data?.config || {}),
@@ -113,6 +113,7 @@ function vm(v) {
 
 function rango(p = S.periodo) {
   const t = today();
+  if (p === 'fechas') return [S.desde, S.hasta];
   if (p === 'hoy') return [t, t];
   if (p === '7d') return [addDays(t, -6), t];
   if (p === '30d') return [addDays(t, -29), t];
@@ -133,6 +134,9 @@ function rangoPrevio(p = S.periodo) {
   const dias = Math.round((new Date(r[1]) - new Date(r[0])) / 864e5) + 1;
   return [addDays(r[0], -dias), addDays(r[0], -1)];
 }
+const selectorPeriodo = () => chips(PERIODOS, S.periodo, 'periodo') + (S.periodo !== 'fechas' ? '' : `<div class="row2 fechas">
+    <label>Desde<input type="date" data-fecha="desde" value="${S.desde}"></label>
+    <label>Hasta<input type="date" data-fecha="hasta" value="${S.hasta}"></label></div>`);
 const enRango = (f, r) => !r || (f >= r[0] && f <= r[1]);
 const porNegocio = (arr, n = S.negocio) => (n === 'todo' ? arr : arr.filter((x) => (x.negocio || 'supply') === n));
 
@@ -326,7 +330,7 @@ function viewPanel() {
 
   return `<h2>Panel</h2>
   ${chips(NEGOCIOS, S.negocio, 'negocio')}
-  ${chips(PERIODOS, S.periodo, 'periodo')}
+  ${selectorPeriodo()}
   <div class="kpis">
     ${kpi('Ganancia neta', money(neta), `bruta ${short(R.gan)} − gastos ${short(gastos)}`, 'big', neta >= 0 ? 'pos' : 'neg')}
     ${kpi('Facturación', short(R.neta), delta(R.neta, P.neta))}
@@ -358,7 +362,7 @@ function viewVentas() {
   S.afterRender = () => { const s = qs('#qVentas'); if (s && S.q) { s.value = S.q; } };
   return `<h2>Ventas</h2>
   ${chips(NEGOCIOS, S.negocio, 'negocio')}
-  ${chips(PERIODOS, S.periodo, 'periodo')}
+  ${selectorPeriodo()}
   <input id="qVentas" class="search" type="search" placeholder="Buscar producto, cliente, medio…" autocomplete="off" enterkeyhint="search">
   <div class="kpis">${kpi('Facturación', short(R.neta), `${R.n} ventas`)}${kpi('Ganancia', short(R.gan), pct(R.margen) + ' margen', '', R.gan >= 0 ? 'pos' : 'neg')}</div>
   <h3>${ventas.length} venta${ventas.length === 1 ? '' : 's'}</h3>
@@ -366,36 +370,41 @@ function viewVentas() {
 }
 
 function cuentasDe(prefijo) { return cfg().cuentas.filter((c) => !prefijo || c.toLowerCase().startsWith(prefijo)); }
-function statsCuenta(cuenta) {
+function statsCuenta(cuenta, r = rango()) {
   const rows = S.data.redes.filter((x) => x.cuenta === cuenta).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id);
-  const last = rows.at(-1);
-  const antes = (d) => [...rows].reverse().find((x) => x.fecha <= addDays(today(), -d) && x.seguidores != null);
-  const a7 = antes(7), a30 = antes(30);
-  const seg = last?.seguidores;
-  return { rows, last, seg, d7: seg != null && a7 ? seg - a7.seguidores : null, d30: seg != null && a30 ? seg - a30.seguidores : null,
-    views30: sum(rows.filter((x) => x.fecha >= addDays(today(), -29)), (x) => x.views),
-    consultas30: sum(rows.filter((x) => x.fecha >= addDays(today(), -29)), (x) => x.consultas) };
+  const en = rows.filter((x) => enRango(x.fecha, r));
+  const conSeg = rows.filter((x) => x.seguidores != null && (!r || x.fecha <= r[1]));
+  const fin = conSeg.at(-1);
+  // Se compara contra el último dato anterior al período; si no hay, contra el primero de adentro
+  const base = (r && conSeg.filter((x) => x.fecha < r[0]).at(-1)) || conSeg[0];
+  const total = (k) => (en.some((x) => x[k] != null) ? sum(en, (x) => x[k]) : null);
+  return { last: rows.at(-1), fin, crecio: fin && fin !== base && enRango(fin.fecha, r) ? fin.seguidores - base.seguidores : null,
+    views: total('views'), likes: total('likes'), publicaciones: total('publicaciones'), consultas: total('consultas') };
 }
 function canalDeCuenta(c) { const l = c.toLowerCase(); return l.includes('instagram') ? 'Instagram' : l.includes('tiktok') ? 'TikTok' : l.includes('discord') ? 'Discord' : null; }
 function negocioDeCuenta(c) { return c.toLowerCase().startsWith('argenreps') ? 'argenreps' : 'supply'; }
 
 function cuentaCard(c) {
-  const s = statsCuenta(c);
+  const r = rango(), s = statsCuenta(c, r);
   const canal = canalDeCuenta(c);
-  const v30 = S.data.ventas.filter((v) => v.fecha >= addDays(today(), -29) && v.canal === canal && (v.negocio || 'supply') === negocioDeCuenta(c));
-  const sg = (d) => (d == null ? '—' : `<span class="${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? '+' : ''}${num(d)}</span>`);
+  const vs = S.data.ventas.filter((v) => enRango(v.fecha, r) && v.canal === canal && (v.negocio || 'supply') === negocioDeCuenta(c));
+  const dato = (n) => (n == null ? '—' : num(n));
+  const crecio = s.crecio == null ? '—' : `<span class="${s.crecio >= 0 ? 'pos' : 'neg'}">${s.crecio >= 0 ? '+' : ''}${num(s.crecio)}</span>`;
+  const extra = [['Me gusta', s.likes], ['Publicaciones', s.publicaciones], ['Consultas', s.consultas]].filter((x) => x[1] != null).map(([l, n]) => `${l}: ${num(n)}`);
+  if (s.consultas && vs.length) extra.push(`Cierre ${pct(vs.length / s.consultas)}`);
   return `<div class="card"><div class="item" data-action="nueva-red" data-cuenta="${esc(c)}">
-    <div class="main"><div class="t">${esc(c)}</div><div class="d">${s.last ? 'Último dato ' + fmtDate(s.last.fecha) : 'Sin datos — tocá para cargar'}</div></div>
-    <div class="r"><div class="a">${s.seg != null ? num(s.seg) : '—'}</div><div class="m muted">seguidores</div></div></div>
-    <div class="row3"><div class="kpi"><div class="l">7 días</div><div class="v">${sg(s.d7)}</div></div>
-    <div class="kpi"><div class="l">30 días</div><div class="v">${sg(s.d30)}</div></div>
-    <div class="kpi"><div class="l">Ventas 30d</div><div class="v">${v30.length}</div><div class="s">${short(sum(v30, (v) => vm(v).gan))} gan.</div></div></div>
-    ${s.views30 || s.consultas30 ? `<div class="hint">Views 30d: ${num(s.views30)} · Consultas: ${num(s.consultas30)}${s.consultas30 && v30.length ? ` · Cierre ${pct(v30.length / s.consultas30)}` : ''}</div>` : ''}
+    <div class="main"><div class="t">${esc(c)}</div><div class="d">${s.fin ? 'Dato del ' + fmtDate(s.fin.fecha) : s.last ? 'Sin datos hasta esa fecha' : 'Sin datos — tocá para cargar'}</div></div>
+    <div class="r"><div class="a">${dato(s.fin?.seguidores)}</div><div class="m muted">seguidores</div></div></div>
+    <div class="row3"><div class="kpi"><div class="l">Crecimiento</div><div class="v">${crecio}</div></div>
+    <div class="kpi"><div class="l">Views</div><div class="v">${dato(s.views)}</div></div>
+    <div class="kpi"><div class="l">Ventas</div><div class="v">${vs.length}</div><div class="s">${short(sum(vs, (v) => vm(v).gan))} gan.</div></div></div>
+    ${extra.length ? `<div class="hint">${extra.join(' · ')}</div>` : ''}
   </div>`;
 }
 function chartSeguidores(id, cuentas) {
   const colors = ['#d9dbe0', '#1c7a4d', '#b18cff', '#6ea8fe', '#f5b84b', '#ff6b6b'];
-  const fechas = [...new Set(S.data.redes.filter((x) => cuentas.includes(x.cuenta)).map((x) => x.fecha))].sort();
+  const r = rango();
+  const fechas = [...new Set(S.data.redes.filter((x) => cuentas.includes(x.cuenta) && enRango(x.fecha, r)).map((x) => x.fecha))].sort();
   if (!fechas.length) return false;
   chart(id, { type: 'line', data: { labels: fechas.map(fmtDate), datasets: cuentas.map((c, i) => {
     const map = new Map(S.data.redes.filter((x) => x.cuenta === c && x.seguidores != null).map((x) => [x.fecha, x.seguidores]));
@@ -414,10 +423,10 @@ function viewArgenreps() {
   const gastos = gastosOperativos(S.data.movimientos.filter((m) => m.negocio === 'argenreps' && enRango(m.fecha, r)));
   const niveles = NIVELES.map((n) => { const vs = ventas.filter((v) => v.nivel === n); return { n, cant: vs.length, fact: sum(vs, (v) => vm(v).neta) }; });
   const cuentas = cuentasDe('argenreps');
-  const nuevosSeg = sum(cuentas, (c) => { const rows = S.data.redes.filter((x) => x.cuenta === c && enRango(x.fecha, r) && x.seguidores != null).sort((a, b) => a.fecha.localeCompare(b.fecha)); return rows.length >= 2 ? rows.at(-1).seguidores - rows[0].seguidores : 0; });
+  const nuevosSeg = sum(cuentas, (c) => statsCuenta(c, r).crecio);
   S.afterRender = () => { chartVentas('cAR', ventas, r); if (!chartSeguidores('cARSeg', cuentas)) qs('#cARSeg')?.closest('.card')?.classList.add('hidden'); };
   return `<h2>ArgenReps</h2>
-  ${chips(PERIODOS, S.periodo, 'periodo')}
+  ${selectorPeriodo()}
   <button class="btn primary" data-action="nueva-venta" data-negocio="argenreps">+ Venta de guía</button>
   <div class="kpis">
     ${kpi('Ganancia neta', money(R.gan - gastos), `gastos ${short(gastos)}`, 'big', R.gan - gastos >= 0 ? 'pos' : 'neg')}
@@ -441,15 +450,17 @@ function viewArgenreps() {
 function viewRedes() {
   const cuentas = cfg().cuentas;
   S.afterRender = () => { if (!chartSeguidores('cSeg', cuentas)) qs('#cSeg')?.closest('.card')?.classList.add('hidden'); };
+  const cargas = S.data.redes.filter((x) => enRango(x.fecha, rango()));
   return `<h2>Redes</h2>
+  ${selectorPeriodo()}
   <button class="btn primary" data-action="nueva-red">+ Cargar métricas</button>
   <p class="hint">Cargá los números una vez por semana (o por día si querés más detalle). Tocá una cuenta para cargarle datos.</p>
   <div class="card"><div class="chart-box tall"><canvas id="cSeg"></canvas></div></div>
   ${cuentas.map(cuentaCard).join('')}
   <h3>Historial</h3>
-  <div class="list">${S.data.redes.slice(0, 60).map((x) => `<div class="item" data-action="edit-red" data-id="${x.id}">
+  <div class="list">${cargas.slice(0, 60).map((x) => `<div class="item" data-action="edit-red" data-id="${x.id}">
     <div class="main"><div class="t">${esc(x.cuenta)}</div><div class="d">${fmtDate(x.fecha)} · ${esc(x.creado_por || '')}${x.views != null ? ' · ' + num(x.views) + ' views' : ''}${x.consultas != null ? ' · ' + num(x.consultas) + ' consultas' : ''}</div></div>
-    <div class="r"><div class="a">${x.seguidores != null ? num(x.seguidores) : '—'}</div></div></div>`).join('') || '<div class="empty">Sin datos todavía.</div>'}</div>`;
+    <div class="r"><div class="a">${x.seguidores != null ? num(x.seguidores) : '—'}</div></div></div>`).join('') || '<div class="empty">Sin cargas en este período.</div>'}</div>`;
 }
 
 function viewMas() {
@@ -825,6 +836,13 @@ async function del(path, what) {
 }
 
 // ───────────────────────── Eventos ─────────────────────────
+document.addEventListener('change', (e) => {
+  const k = e.target.dataset?.fecha, v = e.target.value;
+  if (!k || !/^20\d\d-/.test(v)) return; // fecha vacía o a medio escribir
+  S[k] = v;
+  if (S.desde > S.hasta) S[k === 'desde' ? 'hasta' : 'desde'] = v;
+  render();
+});
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-action], .tabbar button[data-tab]');
   if (!t) return;
@@ -832,7 +850,9 @@ document.addEventListener('click', async (e) => {
   const a = t.dataset.action, id = Number(t.dataset.id);
   const find = (tbl) => S.data[tbl].find((x) => x.id === id);
   switch (a) {
-    case 'periodo': S.periodo = t.dataset.v; return render();
+    case 'periodo':
+      if (t.dataset.v === 'fechas' && S.periodo !== 'fechas') [S.desde, S.hasta] = rango() || [addDays(today(), -29), today()];
+      S.periodo = t.dataset.v; return render();
     case 'negocio': S.negocio = t.dataset.v; return render();
     case 'breakdown': S.breakdown = t.dataset.v; return render();
     case 'sub': S.sub = t.dataset.v || null; window.scrollTo(0, 0); return render();

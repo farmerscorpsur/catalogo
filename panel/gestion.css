@@ -154,3 +154,4 @@ details.more summary { color: var(--chrome); font-size: 14px; padding: 8px 0; cu
 
 .topbar .live, .topbar .who { color: #b5b5b5; }
 @media (max-width: 640px) { .topbar nav { order: 3; flex: 1 0 100%; margin: 0 -8px; } .topbar nav a { padding: 0 10px; } }
+.fechas { margin: 0 0 12px; }
