@@ -166,10 +166,9 @@ function caja(negocio = 'todo') {
   const movNeto = sum(movs, (m) => (TIPOS[m.tipo]?.signo || -1) * (Number(m.monto) || 0));
   const cobrado = sum(ventas, (v) => { const x = vm(v); return x.cobrado - (Number(v.comision) || 0) - (Number(v.costo_envio) || 0); });
   const productos = negocio === 'argenreps' ? [] : D.productos;
-  const stockCosto = sum(productos, (p) => Math.max(0, p.stock) * (p.costo || 0));
   const stockVenta = sum(productos, (p) => Math.max(0, p.stock) * (p.precio || 0));
   const pendiente = sum(ventas, (v) => vm(v).pendiente);
-  return { saldo: movNeto + cobrado, stockCosto, stockVenta, pendiente, patrimonio: movNeto + cobrado + stockCosto + pendiente };
+  return { saldo: movNeto + cobrado, stockVenta, pendiente, patrimonio: movNeto + cobrado + stockVenta + pendiente };
 }
 
 const gastosOperativos = (movs) => sum(movs.filter((m) => TIPOS[m.tipo]?.g === 'gasto'), (m) => m.monto);
@@ -280,7 +279,7 @@ function insights(ventas, ventasPrev, movs, r) {
   const vendidos30 = new Map();
   for (const v of S.data.ventas) if (v.producto_id && v.fecha >= hace30) vendidos30.set(v.producto_id, (vendidos30.get(v.producto_id) || 0) + (v.cantidad || 1));
   const quietos = S.data.productos.filter((p) => p.stock > 0 && !vendidos30.has(p.id) && (!p.ingreso || p.ingreso <= hace30));
-  if (quietos.length) add('⚠︎', `${quietos.length} producto${quietos.length > 1 ? 's' : ''} sin venderse hace +30 días: ${short(sum(quietos, (p) => p.stock * p.costo))} de plata parada. Probá bajar precio o armar combo.`);
+  if (quietos.length) add('⚠︎', `${quietos.length} producto${quietos.length > 1 ? 's' : ''} sin venderse hace +30 días: ${short(sum(quietos, (p) => p.stock * p.precio))} de plata parada. Probá bajar precio o armar combo.`);
   const reponer = S.data.productos.filter((p) => p.stock <= 1 && (vendidos30.get(p.id) || 0) >= 2);
   if (reponer.length) add('⟳', `Reponer: <b>${reponer.slice(0, 3).map((p) => esc(p.nombre)).join(', ')}</b>${reponer.length > 3 ? '…' : ''} (rotan rápido y queda poco).`);
   return out.join('');
@@ -335,7 +334,7 @@ function viewPanel() {
     ${kpi('Ticket promedio', short(R.ticket), delta(R.ticket, P.ticket))}
     ${kpi('Ganancia bruta', short(R.gan), delta(R.gan, P.gan))}
     ${kpi('Caja hoy', short(C.saldo), 'plata disponible', '', C.saldo >= 0 ? '' : 'neg')}
-    ${kpi('Stock (costo)', short(C.stockCosto), `a precio venta ${short(C.stockVenta)}`)}
+    ${kpi('Stock', short(C.stockVenta), 'a precio de venta')}
     ${kpi('Por cobrar', short(C.pendiente), 'saldos de señas')}
     ${kpi('Patrimonio', short(C.patrimonio), 'caja + stock + por cobrar')}
   </div>
@@ -466,7 +465,7 @@ function viewMas() {
   <div class="menu">
     <button data-action="sub" data-v="caja"><span>Caja y movimientos</span><b>${short(C.saldo)}</b></button>
     <button data-action="sub" data-v="encargos"><span>Encargos</span><b>${num(encargosAbiertos().length)} con seña</b></button>
-    <button data-action="sub" data-v="stock"><span>Stock</span><b>${num(sum(S.data.productos, (p) => Math.max(0, p.stock)))} u. · ${short(C.stockCosto)}</b></button>
+    <button data-action="sub" data-v="stock"><span>Stock</span><b>${num(sum(S.data.productos, (p) => Math.max(0, p.stock)))} u. · ${short(C.stockVenta)}</b></button>
     <button data-action="sub" data-v="clientes"><span>Clientes</span><b>${new Set(S.data.ventas.filter((v) => v.cliente).map((v) => v.cliente.trim().toLowerCase())).size}</b></button>
     <button data-action="sub" data-v="actividad"><span>Actividad</span><b>Quién cargó qué</b></button>
     <button data-action="sub" data-v="ajustes"><span>Ajustes</span><b>Dólar ${money(cfg().dolar)}</b></button>
@@ -501,8 +500,8 @@ function viewStock() {
   return `${back('Stock')}
   <button class="btn primary" data-action="nuevo-producto">+ Producto</button><br><br>
   <button class="btn" data-action="traer-stock">Traer lo nuevo de la tienda</button><br><br>
-  <div class="kpis">${kpi('Valor al costo', short(C.stockCosto), `${num(sum(S.data.productos, (p) => Math.max(0, p.stock)))} unidades`)}
-  ${kpi('Valor a la venta', short(C.stockVenta), `ganancia potencial ${short(C.stockVenta - C.stockCosto)}`)}</div><br>
+  <div class="kpis">${kpi('Valor del stock', money(C.stockVenta), 'a precio de venta')}
+  ${kpi('Unidades', num(sum(S.data.productos, (p) => Math.max(0, p.stock))))}</div><br>
   <input id="qStock" class="search" type="search" placeholder="Buscar en stock…" autocomplete="off" enterkeyhint="search">
   <div class="list">${conStock.map(it).join('') || '<div class="empty">Cargá tus productos para que el stock se descuente solo al vender.</div>'}</div>
   ${sin.length ? `<h3>Sin stock (${sin.length})</h3><div class="list">${sin.map(it).join('')}</div>` : ''}`;
@@ -521,7 +520,7 @@ function viewCaja() {
   ${chips(NEGOCIOS, S.negocio, 'negocio')}
   <button class="btn primary" data-action="nuevo-mov">+ Movimiento (gasto, aporte, retiro)</button><br><br>
   <div class="kpis">${kpi('Caja', money(C.saldo), 'plata disponible', 'big', C.saldo >= 0 ? '' : 'neg')}
-  ${kpi('Stock al costo', short(C.stockCosto))}${kpi('Por cobrar', short(C.pendiente))}
+  ${kpi('Stock', short(C.stockVenta), 'a precio de venta')}${kpi('Por cobrar', short(C.pendiente))}
   ${kpi('Patrimonio', short(C.patrimonio), 'caja + stock + por cobrar')}${kpi('Invertido en mercadería', short(inversion), 'compras + flete + impuestos')}</div>
   <p class="hint">Caja = capital y aportes − gastos − retiros + lo cobrado de ventas (ya sin comisiones ni envíos pagados).</p>
   ${Object.keys(socios).length ? `<h3>Socios</h3><div class="card"><table class="table"><thead><tr><th></th><th>Puso</th><th>Retiró</th><th>Neto</th></tr></thead><tbody>${
