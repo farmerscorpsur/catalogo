@@ -1,11 +1,19 @@
 // Precio, disponibilidad y descripción al día de cada producto de /stock, leídos de su ficha pública en la tienda.
 const TIENDA = 'https://supplyba.store/productos/', PORTADA = 'https://supplyba.store/';
 
+const leerOferta = (o) => ({ precio: Number(o?.price ?? o?.lowPrice), agotado: !/InStock|LimitedAvailability|PreOrder/.test(o?.availability || 'InStock') });
+
 export function leerFicha(html) {
   for (const [, t] of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
-    let p; try { p = [JSON.parse(t)].flat().find((o) => o?.['@type'] === 'Product'); } catch { continue; }
-    const o = p && [p.offers].flat()[0], precio = Number(o?.price ?? o?.lowPrice);
-    if (precio > 0) return { precio, agotado: !/InStock|LimitedAvailability|PreOrder/.test(o.availability || 'InStock'), detalle: (p.description || '').trim() };
+    let p; try { p = [JSON.parse(t)].flat().find((o) => /^Product(Group)?$/.test(o?.['@type'])); } catch { continue; }
+    // con talles, la tienda publica una oferta por variante: valen las que quedan, y `con` dice qué talles son
+    if (p?.hasVariant) {
+      const v = [p.hasVariant].flat().map((x) => ({ t: x.size, ...leerOferta([x.offers].flat()[0]) })).filter((x) => x.precio > 0), hay = v.filter((x) => !x.agotado);
+      if (v.length) return { precio: Math.min(...(hay.length ? hay : v).map((x) => x.precio)), agotado: !hay.length, detalle: (p.description || '').trim(), con: hay.map((x) => x.t).filter(Boolean) };
+      continue;
+    }
+    const o = p && leerOferta([p.offers].flat()[0]);
+    if (o?.precio > 0) return { ...o, detalle: (p.description || '').trim() };
   }
   return null;
 }

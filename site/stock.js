@@ -36,7 +36,7 @@ function pintarFicha(d) {
   if (local?.girable(d.id)) { girar = nodo('button', { type: 'button', textContent: 'Dar vuelta' }); girar.onclick = () => { fijo = true; local.girar(Math.PI); }; }
   ficha.replaceChildren(...[cerrar, nodo('p', { className: 'm', textContent: d.marca }), nodo('h2', { textContent: d.nombre }), nodo('p', { className: 'precio', textContent: pesos(d.precio) }), detalles(d),
     d.detalle ? nodo('p', { className: 'det', textContent: d.detalle }) : null,
-    nodo('div', { className: 'fotos' }, ...d.fotos.map((f, i) => nodo('a', { href: f, target: '_blank', rel: 'noopener' }, nodo('img', { src: chica(f), alt: `${d.nombre}, foto ${i + 1}`, loading: 'lazy' })))),
+    nodo('div', { className: 'fotos' }, ...d.fotos.map((f, i) => nodo('a', { href: f, target: '_blank', rel: 'noopener' }, nodo('img', { loading: 'lazy', src: chica(f), alt: `${d.nombre}, foto ${i + 1}` })))),
     comprar(d), nodo('div', { className: 'mas' }, ...[paso(-1, 'Anterior'), girar, paso(1, 'Siguiente')].filter(Boolean))].filter(Boolean));
   ficha.scrollTop = 0; if (!quieto) [...ficha.children].forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + i * 38, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards' }));
 }
@@ -59,7 +59,7 @@ const vitrina = nodo('dialog', { id: 'vitrina' }); document.body.append(vitrina)
 vitrina.addEventListener('click', (e) => { if (e.target === vitrina) vitrina.close(); });
 vitrina.addEventListener('close', () => { vitrina.dataset.id = ''; });
 function verProducto(d) {
-  const fotos = nodo('div', { className: 'pase', tabIndex: 0 }, ...d.fotos.map((f, i) => nodo('img', { src: f, alt: `${d.nombre}, foto ${i + 1}`, loading: i ? 'lazy' : 'eager' }))), cuenta = nodo('p', { className: 'cuenta', textContent: `1 / ${d.fotos.length}` });
+  const fotos = nodo('div', { className: 'pase', tabIndex: 0 }, ...d.fotos.map((f, i) => nodo('img', { loading: i ? 'lazy' : 'eager', src: f, alt: `${d.nombre}, foto ${i + 1}` }))), cuenta = nodo('p', { className: 'cuenta', textContent: `1 / ${d.fotos.length}` });
   const pos = () => Math.round(fotos.scrollLeft / fotos.clientWidth), mover = (n) => fotos.scrollTo({ left: (pos() + n) * fotos.clientWidth, behavior: quieto ? 'auto' : 'smooth' });
   fotos.addEventListener('scroll', () => { cuenta.textContent = `${pos() + 1} / ${d.fotos.length}`; }, { passive: true });
   const flecha = (n, t, a) => { const b = nodo('button', { type: 'button', className: 'flecha', textContent: t, ariaLabel: a }); b.onclick = () => mover(n); return b; };
@@ -70,17 +70,18 @@ function verProducto(d) {
   if (!vitrina.open) { vitrina.showModal(); window.sbMedir?.('stock_ver', { content_name: d.nombre }); }
 }
 function pintarLista() {
+  if (lista.hidden) return; // con el 3D abierto no baja las fotos de la tienda
   const tipos = [...new Set(datos.items.map((d) => d.tipo))];
   const chip = (t, v) => { const b = nodo('button', { type: 'button', textContent: t, ariaPressed: String(filtro === v) }); b.onclick = () => { filtro = v; pintarLista(); lista.querySelector('.filtros [aria-pressed="true"]').focus(); }; return b; };
   const orden = datos.items.filter((d) => !filtro || d.tipo === filtro).sort((a, b) => !!a.agotado - !!b.agotado);
   lista.replaceChildren(nodo('div', { className: 'filtros', role: 'group', ariaLabel: 'Filtrar por tipo' }, chip('todo', ''), ...tipos.map((t) => chip(t, t))),
     nodo('div', { className: 'grilla' }, ...orden.map((d) => {
-      const ver = nodo('button', { type: 'button', className: 'ver' }, nodo('span', { className: 'marco' }, ...d.fotos.slice(0, 2).map((f, i) => nodo('img', { src: chica(f), alt: i ? '' : d.nombre, loading: 'lazy' }))), nodo('span', { className: 'm', textContent: d.marca }), nodo('span', { className: 'nom', textContent: d.nombre })); ver.onclick = () => verProducto(d);
+      const ver = nodo('button', { type: 'button', className: 'ver' }, nodo('span', { className: 'marco' }, ...d.fotos.slice(0, 2).map((f, i) => nodo('img', { loading: 'lazy', src: chica(f), alt: i ? '' : d.nombre }))), nodo('span', { className: 'm', textContent: d.marca }), nodo('span', { className: 'nom', textContent: d.nombre })); ver.onclick = () => verProducto(d);
       return nodo('article', { className: 'tar' + (d.agotado ? ' agotado' : '') }, ver, nodo('p', { className: 'precio', textContent: pesos(d.precio) }), nodo('p', { className: 'tal', textContent: d.medida || (d.talles.length ? (d.talles.length > 1 ? 'talles ' : 'talle ') + talles(d) : 'talle único') }), comprar(d));
     })));
 }
 function verLista(si) {
-  document.body.classList.toggle('enlista', si); lista.hidden = !si; modo.textContent = si ? 'Ver en 3D' : 'Ver sin 3D'; aviso.hidden = true;
+  document.body.classList.toggle('enlista', si); lista.hidden = !si; pintarLista(); modo.textContent = si ? 'Ver en 3D' : 'Ver sin 3D'; aviso.hidden = true;
   if (si && local) soltar(); local?.pausa(si); scrollTo(0, 0);
 }
 async function cambiar(sin) {
@@ -98,10 +99,9 @@ function avisar(texto, boton, sin) {
 
 // Precio, stock y descripción al día desde la tienda; si no responde quedan los de data/stock.json
 fetch('/api/stock').then((r) => (r.ok ? r.json() : {})).then((vivo) => {
-  for (const d of datos.items) Object.assign(d, vivo[d.id]);
+  for (const d of datos.items) { Object.assign(d, vivo[d.id]); if (d.con?.length) { d.talles = d.talles.filter((t) => d.con.includes(t.t)); d.unidades = d.talles.reduce((n, t) => n + t.n, 0) || 1; } }
   pintarLista(); if (activo) pintarFicha(datos.items.find((d) => d.id === activo)); if (vitrina.open) verProducto(datos.items.find((d) => d.id === vitrina.dataset.id));
 }).catch(() => {});
-pintarLista();
 
 // Cada zona del recorrido tiene su título; las letras entran de a una.
 const ZONAS = { entrada: [`drop ${datos.drop}`, datos.titulo], perchero: ['el perchero', 'de casi todo hay uno solo.'], cueros: ['los cueros', 'parches, cruces y hebilla.'], gorras: ['las gorras', 'te siguen con la visera.'], cruces: ['las cruces', 'silicona y cadena de bolitas.'], anillo: ['el anillo', 'el más chico del local.'], final: ['', ''] };
@@ -182,7 +182,7 @@ async function abrir3D() {
 
 // En qué modo se abre: lo que la persona eligió antes o, si nunca eligió, lo que aguante el equipo
 const flojo = () => {
-  if (navigator.connection?.saveData || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2) return true;
+  if (navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType) || navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2) return true;
   try { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return true; const i = g.getExtension('WEBGL_debug_renderer_info'), n = i ? g.getParameter(i.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|basic render/i.test(n); } catch { return true; }
 };
 const pedido = () => datos.items.find((d) => d.id === location.hash.slice(1));

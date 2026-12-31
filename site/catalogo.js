@@ -844,6 +844,7 @@ ${productUrl(p)}`;
       const vivo = fetch('/api/stock', { signal: AbortSignal.timeout?.(6000) }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
       const { items } = await fetch('data/stock.json').then((r) => r.json()), al = await vivo;
       enStock = items.map((d) => ({ ...d, ...al[d.id] })).filter((d) => !d.agotado && d.link);
+      enStock.forEach((d) => { if (d.con?.length) d.talles = d.talles.filter((t) => d.con.includes(t.t)); });
       enStock.forEach((d) => {
         d._s = norm([d.nombre, d.marca, d.tipo, OTROS[d.tipo] || '', d.talles.map((t) => t.t).join(' '), 'stock'].join(' '));
         (d.catalogo || []).forEach((id) => { stockDe.set(id, d); });
