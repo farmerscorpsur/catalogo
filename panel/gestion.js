@@ -191,25 +191,64 @@ function chart(id, config) {
     ...config.options };
   S.charts.push(new C(el, config));
 }
-function serieDiaria(ventas, r) {
-  if (!ventas.length) return { labels: [], neta: [], gan: [] };
-  let ini = r ? r[0] : ventas.reduce((a, v) => (v.fecha < a ? v.fecha : a), today());
-  const fin = r ? r[1] : today();
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+// Hasta 14 días va por día, hasta tres meses por semana y después por mes: con pocas ventas, los días sueltos quedan casi todos vacíos.
+function serieVentas(ventas, r) {
+  const fin = r ? r[1] : [today(), ...ventas.map((v) => v.fecha)].sort().at(-1);
+  const ini = r ? r[0] : [addDays(fin, -27), ...ventas.map((v) => v.fecha)].sort()[0];
   const dias = Math.round((new Date(fin) - new Date(ini)) / 864e5) + 1;
-  const porSemana = dias > 62;
-  const buckets = new Map();
-  const keyOf = (f) => { if (!porSemana) return f; const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoLocal(d); };
-  for (let f = ini; f <= fin; f = addDays(f, porSemana ? 7 : 1)) buckets.set(keyOf(f), { neta: 0, gan: 0 });
-  for (const v of ventas) { const k = keyOf(v.fecha); const b = buckets.get(k); if (b) { const m = vm(v); b.neta += m.neta; b.gan += m.gan; } }
-  const keys = [...buckets.keys()].sort();
-  return { labels: keys.map(fmtDate), neta: keys.map((k) => buckets.get(k).neta), gan: keys.map((k) => buckets.get(k).gan), porSemana };
+  const paso = dias <= 14 ? 'dia' : dias <= 93 ? 'semana' : 'mes';
+  const clave = (f) => { if (paso === 'dia') return f; if (paso === 'mes') return f.slice(0, 7); const d = new Date(f + 'T12:00:00'); return addDays(f, -((d.getDay() + 6) % 7)); };
+  const grupos = new Map();
+  for (let f = ini; f <= fin; f = addDays(f, 1)) {
+    const k = clave(f), g = grupos.get(k);
+    if (g) g.hasta = f; else grupos.set(k, { desde: f, hasta: f, neta: 0, gan: 0, n: 0 });
+  }
+  for (const v of ventas) { const g = grupos.get(clave(v.fecha)), m = vm(v); if (g) { g.neta += m.neta; g.gan += m.gan; g.n++; } }
+  const dia = (f) => +f.slice(8), mes = (f) => MESES[+f.slice(5, 7) - 1];
+  return { paso, grupos: [...grupos.values()].map((g) => ({ ...g,
+    corto: paso === 'mes' ? [mes(g.desde), g.desde.slice(0, 4)] : g.desde === g.hasta ? [String(dia(g.desde)), mes(g.desde)] : [`${dia(g.desde)}–${dia(g.hasta)}`, mes(g.hasta)],
+    largo: paso === 'mes' ? `${mes(g.desde)} ${g.desde.slice(0, 4)}` : g.desde === g.hasta ? `${dia(g.desde)} ${mes(g.desde)}` : `${dia(g.desde)} ${mes(g.desde)} al ${dia(g.hasta)} ${mes(g.hasta)}` })) };
+}
+const COLOR = { costo: '#1a1a1a', gan: '#2fa56a', perdida: '#c62f2f' };
+function graficoVentas(id, ventas, r) {
+  if (!ventas.length) return '<div class="card"><div class="empty">Todavía no hay ventas en este período.</div></div>';
+  const { paso, grupos } = serieVentas(ventas, r);
+  const neta = sum(grupos, (g) => g.neta), gan = sum(grupos, (g) => g.gan);
+  const dato = (l, v, c) => `<div><span>${c ? `<i style="background:${c}"></i>` : ''}${l}</span><b>${money(v)}</b></div>`;
+  return `<div class="card"><div class="gv">${dato('Facturado', neta)}${dato('Costos', neta - gan, COLOR.costo)}${gan < 0 ? dato('Pérdida', gan, COLOR.perdida) : dato('Ganancia', gan, COLOR.gan)}</div>
+    ${grupos.length > 1 && neta ? `<div class="chart-box"><canvas id="${id}" role="img" aria-label="Facturado por ${paso === 'dia' ? 'día' : paso}: ${esc(grupos.filter((g) => g.n).map((g) => `${g.largo} ${money(g.neta)}, ganancia ${money(g.gan)}`).join('; '))}"></canvas></div>` : ''}</div>`;
 }
 function chartVentas(id, ventas, r) {
-  const s = serieDiaria(ventas, r);
-  chart(id, { type: 'bar', data: { labels: s.labels, datasets: [
-    { type: 'bar', label: 'Facturación', data: s.neta, backgroundColor: 'rgba(5,5,5,.28)', borderRadius: 4, order: 2 },
-    { type: 'line', label: 'Ganancia', data: s.gan, borderColor: '#1c7a4d', backgroundColor: '#1c7a4d', tension: .3, pointRadius: 2, order: 1 },
-  ] }, options: { scales: { y: { ticks: { callback: (v) => short(v) } }, x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } } } } });
+  if (!ventas.length || !qs('#' + id)) return;
+  const { grupos } = serieVentas(ventas, r);
+  const fuente = "'Space Grotesk', system-ui, sans-serif";
+  const max = Math.max(...grupos.map((g) => g.neta));
+  // Escribe lo facturado arriba de cada barra; si no entran todos, solo el más alto
+  const montos = { id: 'montos', afterDatasetsDraw(c) {
+    const { ctx, scales: { x, y } } = c, todos = c.width / grupos.length >= 46;
+    ctx.save(); ctx.font = `600 13px ${fuente}`; ctx.fillStyle = '#050505'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineJoin = 'round';
+    grupos.forEach((g, i) => {
+      if (g.neta <= 0 || (!todos && g.neta !== max)) return;
+      const donde = [short(g.neta), x.getPixelForValue(i), y.getPixelForValue(Math.max(g.neta, g.gan)) - 6];
+      ctx.strokeText(...donde); ctx.fillText(...donde);
+    });
+    ctx.restore();
+  } };
+  const serie = (label, f, color) => ({ label, data: grupos.map(f), backgroundColor: color, maxBarThickness: 64, categoryPercentage: .8, barPercentage: .9, borderColor: '#fff', borderWidth: { top: 0 }, stack: 'v' });
+  const costo = serie('Costos', (g) => Math.min(g.neta, Math.max(0, g.neta - g.gan)), COLOR.costo);
+  const ganancia = serie('Ganancia', (g) => g.gan, (c) => (c.raw < 0 ? COLOR.perdida : COLOR.gan));
+  ganancia.borderWidth = (c) => ({ bottom: c.raw > 0 && costo.data[c.dataIndex] > 0 ? 2 : 0, top: 0, left: 0, right: 0 });
+  ganancia.borderSkipped = false;
+  chart(id, { type: 'bar', data: { labels: grupos.map((g) => g.corto), datasets: [costo, ganancia] }, plugins: [montos],
+    options: { layout: { padding: { top: 24 } },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: '#050505', padding: 12, cornerRadius: 0, displayColors: false,
+        titleFont: { family: fuente, size: 13 }, bodyFont: { family: fuente, size: 13 }, bodySpacing: 5, filter: (c) => c.datasetIndex === 0,
+        callbacks: { title: (c) => (c[0] ? grupos[c[0].dataIndex].largo : ''), label: (c) => { const g = grupos[c.dataIndex];
+          return g.n ? [`${g.n} venta${g.n === 1 ? '' : 's'}`, `Facturado: ${money(g.neta)}`, `Costos: ${money(g.neta - g.gan)}`, `${g.gan < 0 ? 'Pérdida' : 'Ganancia'}: ${money(g.gan)}${g.neta > 0 ? ` (${pct(g.gan / g.neta)})` : ''}`] : 'Sin ventas'; } } } },
+      scales: {
+        y: { stacked: true, border: { display: false }, grid: { color: (c) => (c.tick?.value === 0 ? '#8a8a8a' : '#e6e6e6'), drawTicks: false }, ticks: { callback: (v) => short(v), maxTicksLimit: 5, padding: 8, font: { family: fuente, size: 12 } } },
+        x: { stacked: true, border: { display: false }, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 8, font: { family: fuente, size: 12 } } } } } });
 }
 
 // ───────────────────────── Componentes ─────────────────────────
@@ -312,6 +351,7 @@ function viewPanel() {
   const neta = R.gan - gastos;
   const C = caja(S.negocio);
   S.afterRender = () => chartVentas('cVentas', ventas, r);
+  const avisos = insights(ventas, prev, movs, r);
 
   // objetivo del mes
   const obj = cfg().objetivo_mensual;
@@ -343,10 +383,9 @@ function viewPanel() {
     ${kpi('Patrimonio', short(C.patrimonio), 'caja + stock + por cobrar')}
   </div>
   ${objHtml ? '<h3>Objetivo</h3>' + objHtml : ''}
-  <h3>Qué está pasando</h3>
-  <div class="card"><ul class="insights">${insights(ventas, prev, movs, r)}</ul></div>
+  ${avisos ? `<h3>Qué está pasando</h3><div class="card"><ul class="insights">${avisos}</ul></div>` : ''}
   <h3>Ventas y ganancia</h3>
-  <div class="card"><div class="chart-box"><canvas id="cVentas"></canvas></div></div>
+  ${graficoVentas('cVentas', ventas, r)}
   <h3>Dónde se gana la plata</h3>
   ${chips([['categoria', 'Categoría'], ['producto', 'Producto'], ['canal', 'Canal'], ['origen', 'Origen'], ['medio_pago', 'Medio de pago'], ['dia', 'Día'], ['marca', 'Marca']], S.breakdown, 'breakdown')}
   <div class="card">${breakdownTable(agrupar(ventas, S.breakdown === 'dia' ? (v) => DIAS[new Date(v.fecha + 'T12:00:00').getDay()] : S.breakdown === 'categoria' ? (v) => v.negocio === 'argenreps' ? 'Guía ' + (v.nivel || '') : v.categoria : (v) => v[S.breakdown]), R.gan)}</div>
@@ -449,7 +488,7 @@ function viewArgenreps() {
     ${kpi('Ventas c/ 1000 seg.', nuevosSeg > 0 ? (R.n / nuevosSeg * 1000).toFixed(1).replace('.', ',') : '—', 'conversión aprox.')}
   </div>
   <h3>Ventas de la guía</h3>
-  <div class="card"><div class="chart-box"><canvas id="cAR"></canvas></div></div>
+  ${graficoVentas('cAR', ventas, r)}
   <h3>Por dónde llegan</h3>
   <div class="card">${breakdownTable(agrupar(ventas, (v) => v.origen || v.canal), R.gan)}</div>
   <h3>Redes de ArgenReps</h3>

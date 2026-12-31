@@ -158,3 +158,8 @@ details.more summary { color: var(--chrome); font-size: 14px; padding: 8px 0; cu
 .metricas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .metricas span { display: flex; justify-content: space-between; gap: 8px; }
 .metricas b { color: var(--text); }
+.gv { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-bottom: 8px; }
+.gv span { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+.gv i { width: 11px; height: 11px; }
+.gv b { font-size: 20px; }
+@media (max-width: 480px) { .gv { flex-wrap: nowrap; justify-content: space-between; gap: 8px; } .gv b { font-size: 16px; } }
