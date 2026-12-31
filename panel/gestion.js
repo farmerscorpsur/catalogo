@@ -596,6 +596,8 @@ async function traerWebs() {
   S.webs = { ...r, clave, cuando: Date.now() };
   if (S.tab === 'mas' && S.sub === 'webs') render();
 }
+// Sin medición en el período va "—": un 0 diría que no entró nadie
+const medida = (sitio, r = rango()) => S.webs.tramos.some((t) => t.sitio === sitio && (!r || t.desde <= r[1]));
 const totalWeb = (sitio, tipo) => sum(S.webs.dias.filter((x) => x.sitio === sitio && x.tipo === tipo), (x) => x.n);
 function serieWebs(r) {
   const filas = S.webs.dias.filter((x) => x.tipo === 'personas');
@@ -618,7 +620,7 @@ function listaWeb(sitio, tipo, titulo) {
 }
 function tarjetaWeb(sitio, titulo, pasos) {
   const t = S.webs.tramos.find((x) => x.sitio === sitio), personas = totalWeb(sitio, 'personas');
-  if (!personas) return `<h3>${titulo}</h3><div class="card"><div class="empty">${t ? `Sin visitas en este período. Hay datos del ${fechaLarga(t.desde)} al ${fechaLarga(t.hasta)}.` : 'Todavía no hay visitas contadas.'}</div></div>`;
+  if (!personas) return `<h3>${titulo}</h3><div class="card"><div class="empty">${t ? `${medida(sitio) ? 'Sin visitas' : 'Todavía no se medía'} en este período. Hay datos del ${fechaLarga(t.desde)} al ${fechaLarga(t.hasta)}.` : 'Todavía no hay visitas contadas.'}</div></div>`;
   return `<h3>${titulo}</h3><div class="card"><div class="metricas">${pasos.map(([k, l, f = num]) => `<span>${l} <b>${f(totalWeb(sitio, k))}</b></span>`).join('')}</div>
     ${listaWeb(sitio, 'origen', 'De dónde llegaron')}${listaWeb(sitio, 'producto', 'Lo más mirado')}
     ${listaWeb(sitio, 'sin_resultado', 'Buscaron y no encontraron')}${listaWeb(sitio, 'buscado', 'Lo que buscaron')}
@@ -630,11 +632,11 @@ function viewWebs() {
   if (w.clave !== claveWebs()) return `${arriba}<div class="empty">Cargando…</div>`;
   if (w.error) return `${arriba}<div class="empty">${esc(w.error)}</div>`;
   S.afterRender = () => chartWebs(r);
-  const { paso, grupos } = serieWebs(r), de = (k) => WEBS.map(([s, l]) => `${l} ${num(totalWeb(s, k))}`).join('<br>'), los2 = (k) => num(sum(WEBS, ([s]) => totalWeb(s, k)));
+  const { paso, grupos } = serieWebs(r), de = (k) => WEBS.map(([s, l]) => `${l} ${medida(s) ? num(totalWeb(s, k)) : '—'}`).join('<br>'), los2 = (k) => num(sum(WEBS, ([s]) => totalWeb(s, k)));
   return `${arriba}
   <div class="kpis">${[['personas', 'Personas'], ['miraron', 'Miraron un producto'], ['carrito', 'Al carrito'], ['pedidos', 'Pedidos empezados']].map(([k, l]) => kpi(l, los2(k), de(k))).join('')}</div>
   <p class="nota">Personas es la suma de cada día: quien entró en varios días cuenta más de una vez.</p>
-  ${grupos.length > 1 && w.dias.length ? `<h3>Personas por ${paso === 'dia' ? 'día' : paso}</h3><div class="card"><div class="gv">${WEBS.map(([k, l, c]) => `<div><span><i style="background:${c}"></i>${l}</span><b>${num(totalWeb(k, 'personas'))}</b></div>`).join('')}</div>
+  ${grupos.length > 1 && w.dias.length ? `<h3>Personas por ${paso === 'dia' ? 'día' : paso}</h3><div class="card"><div class="gv">${WEBS.map(([k, l, c]) => `<div><span><i style="background:${c}"></i>${l}</span><b>${medida(k) ? num(totalWeb(k, 'personas')) : '—'}</b></div>`).join('')}</div>
     <div class="chart-box"><canvas id="cWebs" role="img" aria-label="${esc(grupos.map((g) => `${g.largo}: Catálogo ${num(g.catalogo)}, Tienda ${num(g.tienda)}`).join('; '))}"></canvas></div></div>` : ''}
   ${tarjetaWeb('catalogo', 'Catálogo', [['personas', 'Personas'], ['miraron', 'Miraron un producto'], ['carrito', 'Agregados al pedido'], ['pedidos', 'Pedidos enviados'], ['whatsapp', 'Toques a WhatsApp'], ['otra_web', 'Pasaron a la tienda']])}
   ${tarjetaWeb('tienda', 'Tienda (Sucuchito)', [['personas', 'Personas'], ['miraron', 'Miraron un producto'], ['carrito', 'Carritos'], ['pedidos', 'Llegaron a pagar'], ['pagados', 'Pagaron'], ['cobrado', 'Cobrado', money]])}`;
