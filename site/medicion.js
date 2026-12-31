@@ -1,4 +1,5 @@
 /* Medición: GA4 + Pixel de Meta, solo después de que la persona acepte.
+   Aparte, un conteo propio y anónimo para el panel: sumas por día, sin cookies ni identificador.
    Los IDs van en config.json ("ga4": "G-XXXX", "metaPixelId": "123..."). Sin IDs no se carga nada. */
 (() => {
   const KEY = 'supplyba_consent_v1';
@@ -8,6 +9,54 @@
   // nombres de evento del sitio → evento estándar de Meta
   const FB = { select_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', send_order_whatsapp: 'Lead', outfit_order: 'Lead', quote_send: 'Lead', whatsapp: 'Contact', search: 'Search' };
 
+  /* ---------- conteo propio ---------- */
+  const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const DIA = 'supplyba_dia', hoy = new Date().toLocaleDateString('en-CA');
+  // supplyba_equipo lo deja el panel: las visitas de ustedes no cuentan
+  const cuenta = !navigator.webdriver && !leer('supplyba_equipo');
+  let cola = [], reloj = 0;
+  const mandar = () => {
+    clearTimeout(reloj); reloj = 0;
+    if (cola.length) navigator.sendBeacon?.('/api/visita', new Blob([JSON.stringify(cola.splice(0, 15))], { type: 'application/json' }));
+  };
+  const contar = (tipo, clave) => { if (!cuenta) return; cola.push([tipo, String(clave || '').slice(0, 90)]); if (cola.length >= 15) mandar(); else reloj ||= setTimeout(mandar, 1500); };
+  // una vez por día en este dispositivo: guarda solo la fecha, no quién es
+  const primera = (que) => {
+    let v = {}; try { v = JSON.parse(leer(DIA)) || {}; } catch {}
+    if (v.d !== hoy) v = { d: hoy };
+    if (v[que]) return false;
+    v[que] = 1; try { localStorage.setItem(DIA, JSON.stringify(v)); } catch {}
+    return true;
+  };
+  const origen = () => {
+    let h = ''; try { h = new URL(document.referrer).hostname; } catch {}
+    const de = `${h === location.hostname ? '' : h} ${new URLSearchParams(location.search).get('utm_source') || ''}`.toLowerCase(), ua = navigator.userAgent;
+    if (/instagram|\big\b/.test(de) || /Instagram/.test(ua)) return 'Instagram';
+    if (/facebook|\bfb\b/.test(de) || /FBAN|FBAV/.test(ua)) return 'Facebook';
+    if (/tiktok/.test(de) || /musical_ly|BytedanceWebview|TikTok/i.test(ua)) return 'TikTok';
+    if (/google/.test(de)) return 'Google';
+    if (/bing|duckduckgo|yahoo|ecosia/.test(de)) return 'Otros buscadores';
+    if (/supplyba|sucuchito/.test(de)) return 'Nuestra otra web';
+    return !de.trim() || /whatsapp|wa\.me/.test(de) ? 'Link directo o WhatsApp' : 'Otros lugares';
+  };
+  const miro = (nombre) => { if (primera('m')) contar('miraron'); if (nombre) contar('producto', nombre); };
+  const PEDIDO = ['send_order_whatsapp', 'outfit_order', 'quote_send'];
+  const sumar = (name, p = {}) => {
+    if (name === 'select_item' || name === 'stock_ver') miro(p.content_name);
+    else if (name === 'add_to_cart') contar('carrito');
+    else if (name === 'whatsapp') contar('whatsapp');
+    else if (name === 'ver_stock' && p.boton) contar('otra_web');
+    else if (name === 'search') contar(p.resultados ? 'buscado' : 'sin_resultado', p.search_string);
+    else if (PEDIDO.includes(name)) contar('pedidos');
+  };
+  if (cuenta) {
+    if (primera('p')) { contar('personas'); contar('origen', origen()); }
+    if (/^\/p\//.test(location.pathname)) miro(document.querySelector('h1')?.textContent);
+    addEventListener('pagehide', mandar);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') mandar(); });
+  }
+
+  const medir = (name, props) => { sumar(name, props); send(name, props); };
   const send = (name, props) => {
     if (!on) { queue.push([name, props]); return; }
     if (ga && window.gtag) window.gtag('event', name, props || {});
@@ -16,7 +65,7 @@
       else window.fbq('trackCustom', name, props || {});
     }
   };
-  window.sbMedir = send;
+  window.sbMedir = medir;
 
   const pageView = () => {
     if (!on) return;
@@ -51,9 +100,9 @@
     const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
     const h = a.getAttribute('href') || '';
     const where = a.id || a.className || 'link';
-    if (/wa\.me|whatsapp/.test(h)) send('whatsapp', { boton: String(where).slice(0, 40) });
+    if (/wa\.me|whatsapp/.test(h)) medir('whatsapp', { boton: String(where).slice(0, 40) });
     else if (/instagram\.com|ig\.me/.test(h)) send('instagram', { boton: String(where).slice(0, 40) });
-    else if (/supplyba\.com\.ar/.test(h)) send('ver_stock', { boton: String(where).slice(0, 40) });
+    else if (/supplyba\.com\.ar/.test(h)) medir('ver_stock', { boton: String(where).slice(0, 40) });
   }, true);
   addEventListener('hashchange', () => setTimeout(pageView, 60));
 

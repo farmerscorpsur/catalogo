@@ -1,6 +1,7 @@
 // Panel de Supply BA. Los cambios se juntan en un borrador (en este dispositivo) y se
 // publican todos juntos. El servidor vuelve a validar todo: lo de acá es solo comodidad.
 const $ = (s) => document.querySelector(s);
+try { localStorage.setItem('supplyba_equipo', '1'); } catch {} // las visitas de quien usa el panel no se cuentan en Webs
 const PRECIO_MIN = 1000, PRECIO_MAX = 5_000_000, PAGINA = 50;
 const TALLES = ['M-3XL', 'S-XL', 'S-3XL', 'M-2XL', '36-46', '30-38', 'DEPENDE PROVEEDOR'];
 const LETRAS = 'XS|S|M|L|XL|2XL|3XL|4XL';

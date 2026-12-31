@@ -351,7 +351,7 @@ ${productUrl(p)}`;
     else cart.push({ id, q: 1, talle: talle || '' });
     saveCart(); badgeQty(); flyToCart();
     const p = prodById.get(id);
-    track('add_to_cart', { product: id, categoria: p?.tipo, marca: p?.brand, value: unitArs(p) || undefined, currency: cfg.moneda || 'ARS' });
+    track('add_to_cart', { product: id, content_name: p?.name, categoria: p?.tipo, marca: p?.brand, value: unitArs(p) || undefined, currency: cfg.moneda || 'ARS' });
     toast(`Agregado a tu pedido: ${p?.name || ''}`, openCart);
   }
   function cartText() {
@@ -977,7 +977,7 @@ ${productUrl(p)}`;
   function open(i, fromHash) {
     const p = list[i]; if (!p) return;
     cur = i;
-    track('select_item', { product: p.id, categoria: p.tipo, marca: p.brand });
+    track('select_item', { product: p.id, content_name: p.name, categoria: p.tipo, marca: p.brand });
     if (!fromHash) {
       state.p = p.id;
       // al abrir la ficha desde la grilla se suma una entrada: "Atrás" la cierra en vez de salir del catálogo
@@ -1157,9 +1157,11 @@ ${productUrl(p)}`;
   });
 
   /* ---------- búsqueda e inicio ---------- */
-  let t;
+  let t, tBusca;
   $('#q').addEventListener('input', (e) => {
-    clearTimeout(t);
+    clearTimeout(t); clearTimeout(tBusca);
+    // cuando deja de escribir: qué buscó y si encontró algo
+    tBusca = setTimeout(() => { const q = state.q.trim(); if (q.length > 2) track('search', { search_string: q, resultados: list.length }); }, 1800);
     t = setTimeout(() => {
       const q = e.target.value.trim();
       go(q ? { q, brand: '', tipo: '', color: '', ver: 'todo' } : { q: '' }, true);

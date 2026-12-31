@@ -40,6 +40,9 @@ const SCHEMA = [
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     cuando TEXT NOT NULL, usuario TEXT, accion TEXT, entidad TEXT, entidad_id INTEGER, resumen TEXT)`,
   `CREATE TABLE IF NOT EXISTS config (clave TEXT PRIMARY KEY, valor TEXT)`,
+  `CREATE TABLE IF NOT EXISTS web_conteo (
+    sitio TEXT NOT NULL, fecha TEXT NOT NULL, tipo TEXT NOT NULL, clave TEXT NOT NULL DEFAULT '', n REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (sitio, fecha, tipo, clave)) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS idx_ventas_fecha ON ventas(fecha)`,
   `CREATE INDEX IF NOT EXISTS idx_mov_fecha ON movimientos(fecha)`,
   `CREATE INDEX IF NOT EXISTS idx_redes_fecha ON redes(fecha)`,

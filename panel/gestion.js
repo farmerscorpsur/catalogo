@@ -2,6 +2,7 @@
 /* Panel Supply BA × ArgenReps — app de una sola página, sin dependencias externas (solo Chart.js local). */
 
 // ───────────────────────── Utilidades ─────────────────────────
+try { localStorage.setItem('supplyba_equipo', '1'); } catch {} // las visitas de quien usa el panel no se cuentan en Webs
 const qs = (s, el = document) => el.querySelector(s);
 const qsa = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
@@ -559,6 +560,7 @@ function viewRedes() {
 
 function viewMas() {
   const sub = S.sub;
+  if (sub === 'webs') return viewWebs();
   if (sub === 'encargos') return viewEncargos();
   if (sub === 'stock') return viewStock();
   if (sub === 'caja') return viewCaja();
@@ -568,6 +570,7 @@ function viewMas() {
   const C = caja('todo');
   return `<h2>Más</h2>
   <div class="menu">
+    <button data-action="sub" data-v="webs"><span>Webs</span><b>Visitas y pedidos</b></button>
     <button data-action="sub" data-v="caja"><span>Caja y movimientos</span><b>${short(C.saldo)}</b></button>
     <button data-action="sub" data-v="encargos"><span>Encargos</span><b>${num(encargosAbiertos().length)} con seña</b></button>
     <button data-action="sub" data-v="stock"><span>Stock</span><b>${num(sum(S.data.productos, (p) => Math.max(0, p.stock)))} u. · ${short(C.stockVenta)}</b></button>
@@ -578,6 +581,64 @@ function viewMas() {
   </div>`;
 }
 const back = (t) => `<button class="btn sm" data-action="sub" data-v="">‹ Más</button><h2>${t}</h2>`;
+
+// ── Webs: el catálogo se cuenta solo; la tienda se importa de Sucuchito
+const WEBS = [['catalogo', 'Catálogo', '#1a1a1a'], ['tienda', 'Tienda', '#2f7fd6']];
+const claveWebs = () => (rango() || ['', '']).join('|');
+async function traerWebs() {
+  const clave = claveWebs(), [desde, hasta] = clave.split('|');
+  if (S.webs?.clave === clave && Date.now() - S.webs.cuando < 60e3) return;
+  if (S.webs?.pidiendo === clave) return;
+  S.webs = { ...S.webs, pidiendo: clave };
+  let r;
+  try { r = { ...await api('GET', `webs${desde ? `?desde=${desde}&hasta=${hasta}` : ''}`) }; } catch (e) { r = { error: e.message }; }
+  if (S.webs.pidiendo !== clave) return; // ya eligieron otro período
+  S.webs = { ...r, clave, cuando: Date.now() };
+  if (S.tab === 'mas' && S.sub === 'webs') render();
+}
+const totalWeb = (sitio, tipo) => sum(S.webs.dias.filter((x) => x.sitio === sitio && x.tipo === tipo), (x) => x.n);
+function serieWebs(r) {
+  const filas = S.webs.dias.filter((x) => x.tipo === 'personas');
+  const s = agruparFechas(filas.map((x) => x.fecha), r, { catalogo: 0, tienda: 0 });
+  for (const x of filas) { const g = s.de(x.fecha); if (g) g[x.sitio] += x.n; }
+  return s;
+}
+function chartWebs(r) {
+  if (!qs('#cWebs')) return;
+  const { grupos } = serieWebs(r), total = (g) => g.catalogo + g.tienda;
+  chart('cWebs', { type: 'bar', data: { labels: grupos.map((g) => g.corto), datasets: WEBS.map(([k, l, c]) => ({ label: l, data: grupos.map((g) => g[k]), backgroundColor: c, maxBarThickness: 64, categoryPercentage: .8, barPercentage: .9 })) },
+    plugins: [etiquetas(grupos, total, nCorto)],
+    options: { layout: { padding: { top: 24 } }, scales: ejes((v) => nCorto(v)),
+      plugins: { legend: { display: false }, tooltip: globito(grupos, (g) => WEBS.map(([k, l]) => `${l}: ${num(g[k])} personas`)) } } });
+}
+function listaWeb(sitio, tipo, titulo) {
+  const l = S.webs.listas.filter((x) => x.sitio === sitio && x.tipo === tipo).slice(0, 8);
+  if (!l.length) return '';
+  return `<h4>${titulo}</h4><div class="rank">${l.map((x) => `<div><span>${esc(x.clave)}</span><b>${num(x.n)}</b>${bar(x.n / l[0].n)}</div>`).join('')}</div>`;
+}
+function tarjetaWeb(sitio, titulo, pasos) {
+  const t = S.webs.tramos.find((x) => x.sitio === sitio), personas = totalWeb(sitio, 'personas');
+  if (!personas) return `<h3>${titulo}</h3><div class="card"><div class="empty">${t ? `Sin visitas en este período. Hay datos del ${fechaLarga(t.desde)} al ${fechaLarga(t.hasta)}.` : 'Todavía no hay visitas contadas.'}</div></div>`;
+  return `<h3>${titulo}</h3><div class="card"><div class="metricas">${pasos.map(([k, l, f = num]) => `<span>${l} <b>${f(totalWeb(sitio, k))}</b></span>`).join('')}</div>
+    ${listaWeb(sitio, 'origen', 'De dónde llegaron')}${listaWeb(sitio, 'producto', 'Lo más mirado')}
+    ${listaWeb(sitio, 'sin_resultado', 'Buscaron y no encontraron')}${listaWeb(sitio, 'buscado', 'Lo que buscaron')}
+    <p class="nota">${sitio === 'tienda' ? `Importado de Sucuchito, hasta el ${fechaLarga(t.hasta)}. No se actualiza solo.` : `Se cuenta solo desde el ${fechaLarga(t.desde)}, sin contar los dispositivos que usan el panel.`}</p></div>`;
+}
+function viewWebs() {
+  traerWebs();
+  const arriba = `${back('Webs')}${selectorPeriodo()}`, w = S.webs, r = rango();
+  if (w.clave !== claveWebs()) return `${arriba}<div class="empty">Cargando…</div>`;
+  if (w.error) return `${arriba}<div class="empty">${esc(w.error)}</div>`;
+  S.afterRender = () => chartWebs(r);
+  const { paso, grupos } = serieWebs(r), de = (k) => WEBS.map(([s, l]) => `${l} ${num(totalWeb(s, k))}`).join('<br>'), los2 = (k) => num(sum(WEBS, ([s]) => totalWeb(s, k)));
+  return `${arriba}
+  <div class="kpis">${[['personas', 'Personas'], ['miraron', 'Miraron un producto'], ['carrito', 'Al carrito'], ['pedidos', 'Pedidos empezados']].map(([k, l]) => kpi(l, los2(k), de(k))).join('')}</div>
+  <p class="nota">Personas es la suma de cada día: quien entró en varios días cuenta más de una vez.</p>
+  ${grupos.length > 1 && w.dias.length ? `<h3>Personas por ${paso === 'dia' ? 'día' : paso}</h3><div class="card"><div class="gv">${WEBS.map(([k, l, c]) => `<div><span><i style="background:${c}"></i>${l}</span><b>${num(totalWeb(k, 'personas'))}</b></div>`).join('')}</div>
+    <div class="chart-box"><canvas id="cWebs" role="img" aria-label="${esc(grupos.map((g) => `${g.largo}: Catálogo ${num(g.catalogo)}, Tienda ${num(g.tienda)}`).join('; '))}"></canvas></div></div>` : ''}
+  ${tarjetaWeb('catalogo', 'Catálogo', [['personas', 'Personas'], ['miraron', 'Miraron un producto'], ['carrito', 'Agregados al pedido'], ['pedidos', 'Pedidos enviados'], ['whatsapp', 'Toques a WhatsApp'], ['otra_web', 'Pasaron a la tienda']])}
+  ${tarjetaWeb('tienda', 'Tienda (Sucuchito)', [['personas', 'Personas'], ['miraron', 'Miraron un producto'], ['carrito', 'Carritos'], ['pedidos', 'Llegaron a pagar'], ['pagados', 'Pagaron'], ['cobrado', 'Cobrado', money]])}`;
+}
 
 const encargos = () => S.data.ventas.filter((v) => v.modalidad === 'Encargo');
 const encargosAbiertos = () => encargos().filter((v) => vm(v).pendiente > 0);

@@ -1,5 +1,6 @@
 // Ventas, encargos, stock y caja. La puerta (_middleware.js) ya comprobó quién es y de dónde viene el pedido.
 import { FIELDS, pick, log, importarRedes, nowISO, ensureSchema } from '../../../../compartido/gestion.mjs';
+import { importarTienda, leerWebs } from '../../../../compartido/web.mjs';
 import { usuarios } from '../../../../compartido/acceso.mjs';
 import { leerJson } from '../../../../compartido/cuerpo.mjs';
 
@@ -59,11 +60,12 @@ export async function onRequest({ request, env, data, params }) {
       ]);
       const cfg = {};
       for (const row of config.results) { try { cfg[row.clave] = JSON.parse(row.valor); } catch { cfg[row.clave] = row.valor; } }
+      const webs = resource === 'export' ? (await db.prepare('SELECT * FROM web_conteo ORDER BY fecha DESC, sitio, tipo, clave').all()).results : undefined;
       if (resource === 'export') await log(db, user, 'exportar', 'datos', null, 'Descargó backup completo');
       return json({
         user, socios: socios(env, movimientos.results), version: ver.results[0]?.v || 0, config: cfg,
         ventas: ventas.results, movimientos: movimientos.results, productos: productos.results,
-        redes: redes.results, actividad: actividad.results,
+        redes: redes.results, actividad: actividad.results, webs,
       });
     }
 
@@ -88,6 +90,18 @@ export async function onRequest({ request, env, data, params }) {
       await importarRedes(db, String(cuenta), String(fuente), dias, user);
       await log(db, user, 'crear', 'redes', null, `${cuenta}: ${dias.length} días importados de ${fuente}`);
       return json({ ok: true, dias: dias.length });
+    }
+
+    if (method === 'GET' && resource === 'webs') {
+      const q = new URL(request.url).searchParams;
+      return json(await leerWebs(db, q.get('desde') || undefined, q.get('hasta') || undefined));
+    }
+
+    if (resource === 'importar-tienda' && method === 'POST') {
+      const { desde, hasta, filas } = await leer();
+      const n = await importarTienda(db, String(desde), String(hasta), filas);
+      await log(db, user, 'crear', 'webs', null, `Tienda: estadísticas de Sucuchito del ${desde} al ${hasta}`);
+      return json({ ok: true, filas: n });
     }
 
     if (!TABLES.includes(resource)) return json({ error: 'No encontrado' }, 404);

@@ -164,3 +164,7 @@ details.more summary { color: var(--chrome); font-size: 14px; padding: 8px 0; cu
 .gv b { font-size: 20px; }
 @media (max-width: 480px) { .gv { flex-wrap: nowrap; justify-content: space-between; gap: 8px; } .gv b { font-size: 16px; } }
 .nota { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+h4 { margin: 18px 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.rank > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin-bottom: 9px; font-size: 14px; }
+.rank span { min-width: 0; overflow-wrap: anywhere; }
+.rank .bar { grid-column: 1 / -1; margin: 0; }

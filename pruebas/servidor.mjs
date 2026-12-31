@@ -8,6 +8,7 @@ import { publicar, archivosPanel } from '../tools/publicar.mjs';
 import { servir } from '../compartido/archivos.mjs';
 import { repo, atender, credencial, ENV } from './falso.mjs';
 import { base } from './base.mjs';
+import { onRequestPost as visita } from '../functions/api/visita.js';
 
 const raiz = path.resolve(import.meta.dirname, '..'), dir = path.join(raiz, '.panel-local'), site = path.join(dir, 'site');
 const env = { ...ENV, DB: base() }; // la gestión arranca vacía en cada corrida
@@ -48,6 +49,6 @@ http.createServer(async (q, s) => {
   const req = new Request(`http://${q.headers.host}${q.url}`, { method: q.method, headers: q.headers, ...(partes.length ? { body: Buffer.concat(partes) } : {}) });
   const panel = /^\/panel(\/|$)/.test(q.url);
   if (panel) req.headers.set('Cf-Access-Jwt-Assertion', credencial());
-  const r = await (panel ? atender(req, env, async (p) => servir(p, await archivosPanel(datosPanel))) : archivo(req));
+  const r = await (q.url === '/api/visita' && q.method === 'POST' ? visita({ request: req, env }) : panel ? atender(req, env, async (p) => servir(p, await archivosPanel(datosPanel))) : archivo(req));
   s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer()));
 }).listen(5195, '127.0.0.1', () => console.log('Panel de prueba: http://localhost:5195/panel/'));
