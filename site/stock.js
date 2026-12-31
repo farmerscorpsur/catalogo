@@ -24,7 +24,7 @@ function pintarFicha(d) {
   const dl = nodo('dl'), fila = (a, b) => dl.append(nodo('dt', { textContent: a }), nodo('dd', { textContent: b }));
   if (d.medida) fila('medida', d.medida);
   else if (d.talles.length || ['remeras', 'shorts', 'cinturones'].includes(d.tipo)) fila('talle', talles(d) || 'consultar');
-  fila('stock', d.unidades === 1 ? 'última unidad' : `${d.unidades} unidades`);
+  fila('stock', d.agotado ? 'sin unidades' : d.unidades === 1 ? 'última unidad' : `${d.unidades} unidades`);
   const cerrar = nodo('button', { type: 'button', className: 'cerrar', textContent: '×', ariaLabel: 'Volver al perchero', title: 'Volver al perchero' }); cerrar.onclick = soltar;
   let girar = null;
   if (local?.girable(d.id)) { girar = nodo('button', { type: 'button', textContent: 'Dar vuelta' }); girar.onclick = () => { fijo = true; local.girar(Math.PI); }; }
