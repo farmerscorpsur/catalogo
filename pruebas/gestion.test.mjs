@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { repo, atender, credencial, ENV } from './falso.mjs';
 import { base } from './base.mjs';
 
-const O = 'https://catalogo.supplyba.store';
+const O = 'https://supplyba.com.ar';
 const cliente = (env) => async (metodo, ruta, cuerpo, { cred = credencial(), cab = {} } = {}) => {
   const r = await atender(new Request(`${O}/panel/api/gestion/${ruta}`, {
     method: metodo, body: cuerpo && JSON.stringify(cuerpo),

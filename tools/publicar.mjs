@@ -10,6 +10,10 @@ import { computeColors } from './colors.mjs';
 import { assignColores } from './colores.mjs';
 import { buildPages } from './pages.mjs';
 
+// supplyba.com.ar era la tienda: sus links viejos siguen en supplyba.store
+const TIENDA = ['productos/*', 'pagina/*', ...['productos', 'accesorios', 'bandoleras', 'boxers', 'cinturones', 'medias', 'remeras', 'shorts', 'underwear', 'carrito', 'contacto', 'arrepentimiento', 'denunciar', 'ingresar']]
+  .map((r) => `/${r} https://supplyba.store/${r.replace('*', ':splat')} 301`);
+
 export async function leerCambios(dir) {
   let nombres = [];
   try { nombres = (await fs.readdir(dir)).filter((f) => f.endsWith('.json')).sort(); } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -43,7 +47,7 @@ export async function publicar(site, dirCambios) {
   // links viejos de productos a los que se les cambió el nombre
   const visibles = data.products.filter((p) => !p.oculto);
   const redir = visibles.flatMap((p) => (p.rutasPrevias || []).map((r) => `/${r} /${rutaProducto(p)} 301`)).slice(-1900);
-  await fs.writeFile(path.join(site, '_redirects'), ['/factura /panel/factura 302', '/factura.html /panel/factura 302', ...redir].join('\n') + '\n');
+  await fs.writeFile(path.join(site, '_redirects'), ['/factura /panel/factura 302', '/factura.html /panel/factura 302', ...TIENDA, ...redir].join('\n') + '\n');
 
   data.products = visibles.map(({ oculto, rutasPrevias, origen, ...p }) => p);
   recontar(data);

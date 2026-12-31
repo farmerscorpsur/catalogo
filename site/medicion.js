@@ -29,7 +29,7 @@
     return true;
   };
   const origen = () => {
-    let h = ''; try { h = new URL(document.referrer).hostname; } catch {}
+    let h = window.sbDesde ?? ''; if (window.sbDesde === undefined) try { h = new URL(document.referrer).hostname; } catch {}
     const de = `${h === location.hostname ? '' : h} ${new URLSearchParams(location.search).get('utm_source') || ''}`.toLowerCase(), ua = navigator.userAgent;
     if (/instagram|\big\b/.test(de) || /Instagram/.test(ua)) return 'Instagram';
     if (/facebook|\bfb\b/.test(de) || /FBAN|FBAV/.test(ua)) return 'Facebook';
@@ -102,7 +102,7 @@
     const where = a.id || a.className || 'link';
     if (/wa\.me|whatsapp/.test(h)) medir('whatsapp', { boton: String(where).slice(0, 40) });
     else if (/instagram\.com|ig\.me/.test(h)) send('instagram', { boton: String(where).slice(0, 40) });
-    else if (/supplyba\.com\.ar/.test(h)) medir('ver_stock', { boton: String(where).slice(0, 40) });
+    else if (/supplyba\.store/.test(h)) medir('ver_stock', { boton: String(where).slice(0, 40) });
   }, true);
   addEventListener('hashchange', () => setTimeout(pageView, 60));
 

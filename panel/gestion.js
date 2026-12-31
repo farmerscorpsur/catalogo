@@ -44,7 +44,7 @@ const ago = (iso) => {
 // ───────────────────────── Catálogos ─────────────────────────
 const CATEGORIAS = ['Remeras', 'Buzos / Hoodies', 'Camperas', 'Pantalones', 'Jorts / Shorts', 'Boxers', 'Medias', 'Gorras', 'Accesorios', 'Zapatillas', 'Conjuntos', 'Otros'];
 const MEDIOS = ['Efectivo', 'Transferencia', 'Mercado Pago', 'Tarjeta (link MP)', 'USDT / Cripto', 'Otro'];
-const CANALES = ['Instagram', 'TikTok', 'WhatsApp', 'Web supplyba.com.ar', 'Marketplace', 'Discord', 'Presencial', 'Otro'];
+const CANALES = ['Instagram', 'TikTok', 'WhatsApp', 'Tienda web', 'Catálogo web', 'Marketplace', 'Discord', 'Presencial', 'Otro'];
 const ORIGENES = ['Anuncio Meta', 'TikTok orgánico', 'Instagram orgánico', 'Cliente que vuelve', 'Recomendación', 'Marketplace', 'Otro'];
 const ENTREGAS = ['Punto medio', 'Moto en el día', 'Correo Argentino', 'Retiro', 'Digital'];
 const NIVELES = ['Método', 'Negocio'];
@@ -759,7 +759,7 @@ function closeSheet() {
   if (S.pendingRefresh) { S.pendingRefresh = false; render(); }
 }
 const head = (t, delAction, id) => `<div class="sheet-head"><h2>${esc(t)}</h2>${id ? `<button type="button" class="btn sm danger" data-action="${delAction}" data-id="${id}">Borrar</button>` : ''}<button type="button" class="btn sm" data-action="close-sheet">Cerrar</button></div>`;
-const opt = (arr, cur, empty = '—') => `<option value="">${esc(empty)}</option>` + arr.map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+const opt = (arr, cur, empty = '—') => `<option value="">${esc(empty)}</option>` + (cur && !arr.includes(cur) ? [cur, ...arr] : arr).map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
 const inp = (label, name, val, extra = '') => `<label>${esc(label)}<input name="${name}" value="${esc(val ?? '')}" ${extra}></label>`;
 const money_in = (label, name, val) => inp(label, name, val ?? '', 'inputmode="decimal" placeholder="0" autocomplete="off"');
 const int_in = (label, name, val) => inp(label, name, val ?? '', 'inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off"');

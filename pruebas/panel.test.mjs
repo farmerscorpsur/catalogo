@@ -8,7 +8,7 @@ import { aplicar, validarOp, recontar, rutaProducto, TIPOS, RE_ID } from '../com
 import { servir } from '../compartido/archivos.mjs';
 import { consolidar } from '../tools/consolidar.mjs';
 
-const O = 'https://catalogo.supplyba.store';
+const O = 'https://supplyba.com.ar';
 const pedir = (ruta, { cred = credencial(), cuerpo, env, cab = {}, metodo } = {}) => atender(new Request(O + ruta, {
   method: metodo || (cuerpo ? 'POST' : 'GET'),
   headers: { ...(cred ? { 'Cf-Access-Jwt-Assertion': cred } : {}), ...(cuerpo ? { Origin: O, 'X-Panel': '1', 'Content-Type': 'application/json' } : {}), ...cab },

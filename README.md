@@ -3,7 +3,7 @@
 Sitio estático que se arma a partir de tu carpeta de Drive y de lo que se carga en el panel.
 
 ## Panel (`/panel`)
-Para cargar productos, precios, marcas y el descuento de contado sin tocar código: `https://catalogo.supplyba.store/panel`.
+Para cargar productos, precios, marcas y el descuento de contado sin tocar código: `https://supplyba.com.ar/panel`.
 - Entra solo quien esté en Cloudflare Access **y** en la variable `PANEL_USUARIOS` (`mail=Apodo, mail=Apodo`). Otras variables del proyecto en Cloudflare Pages: `ACCESS_EQUIPO` (`xxx.cloudflareaccess.com`), `ACCESS_AUD` y el secreto `GITHUB_TOKEN` (solo el repo `catalogo`, permiso Contents: escritura).
 - Cada publicación guarda un archivo en `datos/cambios/`. Cloudflare arma la web con `npm run publicar`, que tiene que estar puesto como comando de build.
 - Antes de trabajar con los datos en tu máquina: `git pull` y `npm run consolidar` (el build de fotos ya lo hace solo).
@@ -107,7 +107,7 @@ El build genera solo (con `tools/pages.mjs`):
 - `site/p/…` una página por producto, con su foto como vista previa en WhatsApp/Instagram y datos de producto para Google.
 - `site/marca/…` y `site/tipo/…` una página por marca y por categoría.
 - `site/sitemap.xml` con todas, y los links a marcas/categorías en el pie de la home.
-Si solo cambiaste precios o nombres en `products.json`, alcanza con `node tools/pages.mjs`. Después de publicar, cargá el sitemap en Google Search Console (`https://catalogo.supplyba.store/sitemap.xml`).
+Si solo cambiaste precios o nombres en `products.json`, alcanza con `node tools/pages.mjs`. Después de publicar, cargá el sitemap en Google Search Console (`https://supplyba.com.ar/sitemap.xml`).
 
 ## 8. Textos de encargos y envíos
 Están en `site/encargos.html` (página aparte: envíos de stock, cómo funciona el encargue, opciones, tutorial Puerta a Puerta y FAQ). Se editan como texto normal. La home muestra 4 filas de productos por categoría; para cambiarlas, editá `HOME_CATS` en `site/index.html`.

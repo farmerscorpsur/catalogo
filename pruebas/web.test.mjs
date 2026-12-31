@@ -5,7 +5,7 @@ import { base } from './base.mjs';
 import { onRequestPost as visita } from '../functions/api/visita.js';
 import { contar, hoyArgentina, leerWebs } from '../compartido/web.mjs';
 
-const O = 'https://catalogo.supplyba.store', UA = 'Mozilla/5.0 (iPhone) Safari/604.1';
+const O = 'https://supplyba.com.ar', UA = 'Mozilla/5.0 (iPhone) Safari/604.1';
 const avisar = (DB, eventos, cab = {}) => visita({ env: { DB }, request: new Request(`${O}/api/visita`, { method: 'POST', body: typeof eventos === 'string' ? eventos : JSON.stringify(eventos), headers: { Origin: O, 'User-Agent': UA, 'Content-Type': 'application/json', ...cab } }) });
 const panel = (DB) => async (metodo, ruta, cuerpo, cred = credencial()) => {
   repo();

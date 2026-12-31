@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SITE = 'https://catalogo.supplyba.store';
+const SITE = 'https://supplyba.com.ar';
 
 const slug = (s) =>
   String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -43,6 +43,7 @@ function shell({ title, desc, canonical, image, imageAlt, jsonld, body, depth = 
 <html lang="es-AR" data-theme="light">
 <head>
 <meta charset="utf-8">
+<script src="${up}mudanza.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
@@ -71,7 +72,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <body>
 <header class="top"><div class="bar">
   <a class="logo" href="${up}" aria-label="Supply BA, ir al catálogo"><img class="iso" src="${up}brand/isotipo.webp" width="44" height="44" alt="Supply BA"></a>
-  <nav class="nav" aria-label="Secciones"><a href="${up}#ver=todo">Catálogo</a><a href="${up}encargos.html">Encargos / Envíos</a>${CLUB_ON ? `<a href="${up}club">Club</a>` : ''}<a href="https://supplyba.com.ar?utm_source=catalogo&amp;utm_medium=estatica&amp;utm_campaign=ver_stock" target="_blank" rel="noopener">Stock</a></nav>
+  <nav class="nav" aria-label="Secciones"><a href="${up}#ver=todo">Catálogo</a><a href="${up}encargos.html">Encargos / Envíos</a>${CLUB_ON ? `<a href="${up}club">Club</a>` : ''}<a href="https://supplyba.store?utm_source=catalogo&amp;utm_medium=estatica&amp;utm_campaign=ver_stock" target="_blank" rel="noopener">Stock</a></nav>
 </div></header>
 <main>
 ${body}

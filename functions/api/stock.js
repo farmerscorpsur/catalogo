@@ -1,5 +1,5 @@
 // Precio, disponibilidad y descripción al día de cada producto de /stock, leídos de su ficha pública en la tienda.
-const TIENDA = 'https://supplyba.com.ar/productos/';
+const TIENDA = 'https://supplyba.store/productos/';
 
 export function leerFicha(html) {
   for (const [, t] of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
