@@ -24,7 +24,7 @@ const LUGAR = {
   gorra: (n) => [-1 + n * .95, 1.02, -14.1 - n * .75, .3], collar: (n) => [-.42 + n * .42, 1.4, -19.2, 0], anillo: () => [0, 1.13, -22.8, 0],
 };
 
-export async function crearLocal(canvas, datos, { alElegir, alMover, alCargar, rotulos, quieto }) {
+export async function crearLocal(canvas, datos, { alElegir, alMover, alCargar, alLento, rotulos, quieto }) {
   const movil = matchMedia('(pointer:coarse)').matches;
   const r = new T.WebGLRenderer({ canvas, antialias: movil, powerPreference: 'high-performance' });
   let nitidez = Math.min(devicePixelRatio, movil ? 2 : 1.75); r.setPixelRatio(nitidez);
@@ -55,7 +55,7 @@ export async function crearLocal(canvas, datos, { alElegir, alMover, alCargar, r
 
   /* ---------- productos ---------- */
   const cuenta = {};
-  const items = datos.items.map((d) => { const f = d.modelo.forma, n = cuenta[f] = (cuenta[f] ?? -1) + 1, [x, y, z, giro] = LUGAR[f](n); return { d, f, n, x, y, z, giro }; });
+  const items = datos.items.map((d) => { const f = d.modelo.forma === 'paquete' ? 'prenda' : d.modelo.forma, n = cuenta[f] = (cuenta[f] ?? -1) + 1, [x, y, z, giro] = LUGAR[f](n); return { d, f, n, x, y, z, giro }; });
   const de = (f) => items.filter((i) => i.f === f);
 
   // Las mallas (.bin) salen de simular cada prenda colgada y de medir la profundidad de las fotos de los accesorios:
@@ -113,6 +113,14 @@ export async function crearLocal(canvas, datos, { alElegir, alMover, alCargar, r
       const [mi, ma] = m.caja, alto = .085 + ma[1] - mi[1];
       return { g, alto, ancho: ma[0] - mi[0], centro: y + (ma[1] + mi[1]) / 2 + .03 };
     },
+    // pack sellado: frente y dorso con sus fotos, brillo de bolsa y una pinza para colgarlo
+    async paquete({ tex: n }) {
+      const m = await malla(n), g = new T.Group(), cu = new T.Group(), [a, b] = m.caja, plast = () => new T.MeshPhysicalMaterial({ roughness: .55, vertexColors: true, clearcoat: .7, clearcoatRoughness: .22, envMap: brillo, envMapIntensity: .5 });
+      const [mf, mb] = await Promise.all([foto(n, plast()), foto(n + '-b', plast())]); cu.add(new T.Mesh(geo(m, 'f'), mf), new T.Mesh(geo(m, 'b'), mb));
+      const y = -.105 - b[1]; cu.position.y = y; g.add(cu); gancho(g, -.075);
+      for (const z of [-1, 1]) { const c = new T.Mesh(redondeada(.085, .05, .006, .002), satinado); c.position.set(0, -.1, z * .009); g.add(c); }
+      return { g, alto: .1 + b[1] - a[1], ancho: b[0] - a[0], centro: y + (b[1] + a[1]) / 2 + .04 };
+    },
     async pieza(n, x) { const m = await malla(n), mat = await foto(n, new T.MeshPhysicalMaterial({ color: /blanca|cruces/.test(n) ? '#cfcfcf' : '#ffffff', roughness: .8, vertexColors: true, side: T.DoubleSide, ...x })), [a, b] = m.caja, g = new T.Group(); g.add(new T.Mesh(geo(m, 'f'), mat)); return { g, alto: b[1] - a[1], ancho: b[0] - a[0], centro: 0, m }; },
     async cinturon({ tex: n }) { return { ...await formas.pieza(n, { roughness: .5, envMapIntensity: 1.5 }), tope: .5, limite: .3 }; },
     async gorra({ tex: n }) { return { ...await formas.pieza(n, { roughness: .92 }), limite: .42 }; },
@@ -139,7 +147,7 @@ export async function crearLocal(canvas, datos, { alElegir, alMover, alCargar, r
   const invisible = new T.MeshBasicMaterial({ visible: false });
   let listos = 0;
   await Promise.all(items.map(async (it) => {
-    Object.assign(it, await formas[it.f](it.d.modelo)); alCargar?.(++listos / items.length);
+    Object.assign(it, await formas[it.d.modelo.forma](it.d.modelo)); alCargar?.(++listos / items.length);
     it.g.traverse((o) => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; if (o.material.hd) (it.hd ??= []).push(o.material); } });
     it.eje = new T.Group(); it.g.position.y = -it.centro; it.eje.add(it.g); // eje: centro del producto
     it.casa = new T.Vector3(it.x, it.y + it.centro, it.z); esc.add(it.eje);
@@ -355,6 +363,7 @@ export async function crearLocal(canvas, datos, { alElegir, alMover, alCargar, r
     if (e.ap === 1 && dt > 0) { // si el equipo no llega, baja la resolución interna antes que la fluidez
       e.ms = lerp(e.ms ?? dt, dt, .04); e.n = (e.n || 0) + 1;
       if (e.n > 90 && e.ms > .024 && nitidez > .9) { nitidez = Math.max(.9, nitidez * .82); r.setPixelRatio(nitidez); medir(); e.n = 0; }
+      else if (e.n > 150 && e.ms > .036 && !e.lento) { e.lento = true; alLento?.(); }
     }
     if (e.s !== e.us) { e.us = e.s; const z = zonas.findLast((z) => e.s >= z.s - .25) || zonas[0]; zona = z.id; e.titulo = e.s - z.s < .95; cerca = items.reduce((a, b) => (Math.abs(b.s - e.s) < Math.abs(a.s - e.s) ? b : a)); alMover({ p: e.s / FIN, zona, avance: e.s - z.s, tipo: e.s < sz.perchero - .3 || e.s > sz.final - .3 ? '' : cerca.d.tipo }); }
   };
@@ -376,6 +385,6 @@ export async function crearLocal(canvas, datos, { alElegir, alMover, alCargar, r
     elegir(id) { e.zm = 1; e.pan = 0; e.act = items.find((i) => i.d.id === id) || null; e.act?.hd?.forEach((m) => m.hd()); alElegir(e.act?.d || null); },
     cercano: () => (cerca || items[0]).d,
     girable: (id) => !items.find((i) => i.d.id === id)?.limite,
-    pausa(p) { corre = !p; antes = performance.now(); },
+    pausa(p) { corre = !p; antes = performance.now(); r.setAnimationLoop(p ? null : cuadro); },
   };
 }

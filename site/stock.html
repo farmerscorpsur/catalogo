@@ -25,17 +25,17 @@
 </head>
 <body>
 <div id="recorrido" aria-hidden="true"></div>
-<canvas id="local" role="img" aria-label="Local en 3D con los productos del drop 06. Con las flechas pasás de un producto a otro; en «Ver en lista» están todos."></canvas>
+<canvas id="local" role="img" aria-label="Local en 3D con los productos del drop 06. Con las flechas pasás de un producto a otro; en «Ver sin 3D» están todos con fotos."></canvas>
 <div id="rotulos" aria-hidden="true"></div>
-<div id="carga"><img src="brand/wordmark-cromo.webp" alt="Supply BA"><p>abriendo el local <b>000</b></p></div>
+<div id="carga"><img src="brand/wordmark-cromo.webp" alt="Supply BA"><p>abriendo el local <b>000</b></p><button type="button" id="sin3d">Entrar sin 3D</button></div>
 <header>
   <a class="iso" href="/" aria-label="Supply BA, volver al catálogo"><img src="brand/isotipo.webp" width="44" height="44" alt=""></a>
   <h1>Drop 06 <span>/ stock</span></h1>
-  <div class="acc"><button type="button" id="modo" aria-pressed="false">Ver en lista</button><a href="/">Catálogo</a></div>
+  <div class="acc"><button type="button" id="modo" >Ver sin 3D</button><a href="/">Catálogo</a></div>
 </header>
 <div id="capitulo"></div>
 <p id="ayuda"><span></span></p>
-<section id="cierre" inert><p>hasta acá el 2026. nos vemos el año que viene.</p><div><button type="button" id="verlista">Ver todo en lista</button><button type="button" id="volver">Volver a la entrada</button></div></section>
+<section id="cierre" inert><p>hasta acá el 2026. nos vemos el año que viene.</p><div><button type="button" id="verlista">Ver todo sin 3D</button><button type="button" id="volver">Volver a la entrada</button></div></section>
 <div id="barra" aria-hidden="true"><i id="avance"></i></div>
 <nav id="secciones" aria-label="Productos en stock"></nav>
 <main id="lista" hidden></main>

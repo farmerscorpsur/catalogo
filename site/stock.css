@@ -51,21 +51,35 @@ h1{white-space:nowrap;margin:0;font:500 14px/1 var(--mono);text-transform:upperc
 @keyframes entra{from{opacity:0;transform:translateX(24px)}}
 #ficha.sale{opacity:0;transform:translateX(24px);pointer-events:none}
 .comprar{position:relative;overflow:hidden}a.comprar:active,#cierre button:active,.mas button:active,.cerrar:active{transform:scale(.97)}
-@media (hover:hover) and (pointer:fine){#cierre button:last-child:hover{background:var(--sup)}.tar img{transition:transform .5s var(--sale)}.tar:hover img{transform:scale(1.025)}}
+@media (hover:hover) and (pointer:fine){#cierre button:last-child:hover{background:var(--sup)}.ver:hover img+img{opacity:1}.filtros button:not([aria-pressed=true]):hover{background:var(--sup)}}
 #ficha .m,.tar .m{margin:0;color:var(--gris-2);font-size:15px}
 #ficha h2{margin:4px 40px 14px 0;font-size:25px;line-height:1.15;font-weight:700;text-wrap:balance;letter-spacing:-.01em}
 .precio{margin:0;font:500 23px/1.2 var(--mono)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:20px 0;padding:16px 0;border-block:1px solid var(--linea);font-size:15px}
 dt{color:var(--gris-2)}dd{margin:0;text-align:right;font-family:var(--mono);text-transform:uppercase}
 .det{margin:0 0 18px;font-size:15px;color:#c9c9c9;white-space:pre-line}
-.fotos{display:flex;gap:8px;margin-bottom:18px}.fotos a{flex:0 1 66px}.fotos img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;transition:opacity .2s}.fotos a:hover img{opacity:.75}
+.fotos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.fotos a{flex:0 0 60px}.fotos img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;transition:opacity .2s}.fotos a:hover img{opacity:.75}
 .comprar{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;background:var(--txt);color:var(--bg);font-weight:700;text-decoration:none;transition:background .2s,transform .16s var(--sale)}
 a.comprar:hover{background:#fff}.comprar[aria-disabled]{background:var(--sup);color:var(--gris-2);font-weight:500}
 .mas{display:flex;justify-content:space-between;margin-top:6px}.mas button{min-height:44px;color:var(--gris-2);font-size:15px}.mas button:hover{color:var(--txt)}
 .cerrar{position:absolute;top:12px;right:12px;width:44px;height:44px;font-size:24px;line-height:1}
-#lista{max-width:1400px;margin:auto;padding:96px var(--pad) 64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,44vw),1fr));gap:36px 20px}
-.tar{display:flex;flex-direction:column}.tar img{width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--sup)}
-.tar h2{margin:2px 0 6px;font-size:17px;line-height:1.25}.tar .m{margin-top:12px}.tar .precio{font-size:16px;margin-bottom:14px}.tar .comprar{min-height:46px;margin-top:auto}
+#lista{max-width:1400px;margin:auto;padding:88px var(--pad) 72px}
+.filtros{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad)*-1) 28px;padding:4px var(--pad)}.filtros::-webkit-scrollbar{display:none}
+.filtros button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--linea);font-size:15px;transition:background .15s,color .15s}.filtros [aria-pressed=true]{background:var(--txt);color:var(--bg);border-color:var(--txt)}
+.grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,42vw),1fr));gap:40px 20px}
+.tar{display:flex;flex-direction:column}.ver{display:flex;flex-direction:column;text-align:left}
+.marco{position:relative;display:block;aspect-ratio:4/5;overflow:hidden;background:var(--sup);margin-bottom:12px}.marco img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.marco img+img{opacity:0;transition:opacity .25s}
+.nom{font-size:17px;line-height:1.25;font-weight:700;margin:2px 0 8px;text-wrap:balance}.tar .precio{font-size:18px}.tal{margin:4px 0 14px;color:var(--gris-2);font-size:15px}.tar .comprar{min-height:48px;margin-top:auto}
+.agotado .marco{opacity:.45}
+#vitrina{width:min(1040px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--linea);background:var(--bg);color:var(--txt);overflow:auto;overscroll-behavior:contain}
+#vitrina[open]{display:grid;grid-template-columns:1.1fr 1fr;animation:asoma .22s var(--sale)}#vitrina::backdrop{background:rgba(5,5,5,.8)}
+@keyframes asoma{from{opacity:0;transform:translateY(12px)}}
+.galeria{position:relative;min-width:0}.pase{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/5;background:var(--sup)}.pase::-webkit-scrollbar{display:none}.pase img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.pasar{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;background:var(--bg)}.flecha{width:44px;height:44px;font-size:18px}.cuenta{margin:0;min-width:52px;text-align:center;font:500 14px var(--mono)}
+.info{padding:32px;display:flex;flex-direction:column}.info .m{margin:0;color:var(--gris-2);font-size:15px}.info h2{margin:4px 44px 14px 0;font-size:26px;line-height:1.15;text-wrap:balance;letter-spacing:-.01em}.info .comprar{margin-top:auto;flex:none}
+#vitrina .cerrar{background:var(--bg)}
+#sin3d{min-height:44px;padding:0 18px;border:1px solid var(--linea);font-size:15px}
+#aviso{position:fixed;z-index:6;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));translate:-50%;display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);padding:6px 6px 6px 18px;background:var(--sup);border:1px solid var(--linea);animation:asoma .25s var(--sale)}#aviso p{margin:0;font-size:15px;line-height:1.35}#aviso button{flex:none;min-width:44px;min-height:44px;padding:0 12px;font-weight:700}.enlista #aviso{bottom:calc(16px + env(safe-area-inset-bottom))}
 .enlista header{background:var(--bg)}
 .nojs{position:fixed;inset:auto 0 40%;z-index:10;text-align:center;padding:0 20px}
 @media (max-width:760px),(max-aspect-ratio:1/1){
@@ -75,6 +89,7 @@ a.comprar:hover{background:#fff}.comprar[aria-disabled]{background:var(--sup);co
   dl{margin:12px 0;padding:10px 0;gap:4px 20px}
   .fotos{margin-bottom:12px}.fotos a{flex-basis:46px}
   #secciones{justify-content:start}
+  #vitrina[open]{grid-template-columns:1fr}#vitrina .info{padding:20px}.info h2{font-size:22px;margin-right:0}.pase{aspect-ratio:1}.grilla{gap:32px 12px}.nom{font-size:16px}
   #ficha.sale{transform:translateY(40px)}
   #capitulo{bottom:92px}#ayuda{bottom:auto;top:92px}#cierre{bottom:84px}#rotulos p{font-size:15px}
   h1 span{display:none}header{gap:10px}.acc{gap:16px}

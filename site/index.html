@@ -399,6 +399,7 @@ html:not([data-theme="light"]):is(.fx3d,.fx3dt) .pic::before{background-image:li
 .tile img,.card img,.cat img{animation:fadein .5s var(--ease-out) both}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 .empty{padding:60px 0;text-align:center;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:10px}
+.empty[hidden]{display:none}
 .empty .btn{display:inline-flex;margin-top:4px}
 .empty .hint{max-width:42ch;color:var(--mute);font-size:13px;line-height:1.6;margin:6px auto 0}
 #sentinel{height:1px}
@@ -569,6 +570,18 @@ dialog#cart::backdrop{background:rgba(0,0,0,.6)}
 .cprice b{color:var(--text);font-size:16px}
 .ccash{padding-top:2px}
 .ccash b{color:var(--cash)}
+/* lo que está en stock, dentro del catálogo */
+.enstock{margin:0 0 var(--space-5)}
+.enstock h2{margin:0 0 12px;font-size:20px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+#esLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.esi{display:flex;gap:16px;align-items:center;padding:10px;background:var(--surface-2);text-decoration:none}
+@media(hover:hover){.esi:hover .esn{text-decoration:underline;text-underline-offset:3px}}.esi:active{opacity:.8}
+.esi img{flex:none;width:80px;height:100px;object-fit:cover}
+.esi>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.esn{font-size:15px;line-height:1.3;font-weight:500}.est{font-size:14px;color:var(--mute)}.esi b{font:500 17px/1.3 var(--mono)}
+.tile .hay{font-size:13px;color:var(--text)}.tile .hay b{color:var(--text)}
+.disp{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;background:var(--text);color:var(--bg);text-decoration:none}
+.disp[hidden]{display:none}.disp b{display:block;font-size:15px}.disp>span:first-child{font-size:15px;line-height:1.35}.disp .ir{flex:none;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 /* precio de contado */
 .tile .cash{font-size:12px;line-height:1.3;color:var(--mute)}
 .tile .cash b{color:var(--cash);font-weight:600}
@@ -1262,6 +1275,10 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
         </select>
       </label>
     </div>
+    <section class="enstock" id="enStock" aria-labelledby="esTit" hidden>
+      <h2 id="esTit">En stock, para llevar ya</h2>
+      <div id="esLista"></div>
+    </section>
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty" hidden>
       <p id="emptyMsg"></p>
@@ -1297,6 +1314,7 @@ html.tema-fade body,html.tema-fade .top,html.tema-fade dialog{transition:backgro
         <h2 id="dName"></h2>
         <p class="sub" id="dSub"></p>
       </div>
+      <a class="disp" id="dDisp" href="stock" hidden></a>
       <div class="pricerow">
         <div class="price" id="dPrice" hidden></div>
         <span class="ptag">Por encargue</span>

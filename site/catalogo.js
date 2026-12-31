@@ -809,6 +809,51 @@ ${productUrl(p)}`;
     }
     return items;
   }
+  /* ---------- en stock ----------
+     Lo que ya está en el local (data/stock.json, con precio y disponibilidad al día desde /api/stock).
+     `catalogo` lista los productos de acá que son esa misma prenda. */
+  let enStock = []; const stockDe = new Map();
+  const OTROS = { remeras: 'remera tee camiseta', shorts: 'short jort bermuda pantalon corto', boxers: 'boxer calzoncillo ropa interior', medias: 'media soquete sock', cinturones: 'cinturon cinto belt', bandolera: 'bandolera rinonera bolso bolsito morral bag', gorras: 'gorra cap trucker', collares: 'collar cadena cadenita necklace', anillo: 'anillo ring' };
+  const talleStock = (d) => d.medida ? `medida ${d.medida.toLowerCase()}` : d.talles.length ? `${d.talles.length > 1 ? 'talles' : 'talle'} ${d.talles.map((t) => t.t).join(' y ')}` : 'talle único';
+  const buscarStock = () => {
+    const tokens = norm(state.q).split(/\s+/).filter(Boolean), marca = state.brand && brandBySlug.get(state.brand)?.name;
+    if (!tokens.length && !marca) return [];
+    return enStock.filter((d) => (!marca || d.marca === marca) && (!state.tipo || d.tipo === state.tipo) && !state.color && tokens.every((t) => d._s.includes(t)));
+  };
+  function pintarStock() {
+    const caja = $('#enStock'), hay = buscarStock(); caja.hidden = !hay.length;
+    $('#esLista').replaceChildren(...hay.map((d) => {
+      const a = document.createElement('a'); a.className = 'esi'; a.href = `stock#${d.id}`;
+      a.innerHTML = `<img loading="lazy" decoding="async" width="96" height="120" src="${esc(d.fotos[0].replace(/(\/f-[^/]+)\.webp$/, '$1-s.webp'))}" alt=""><span><span class="esn">${esc(d.nombre)}</span><span class="est">${esc(talleStock(d))}</span><b>${fmtPesos(d.precio)}</b></span>`;
+      a.addEventListener('click', () => track('stock_desde_catalogo', { product: d.id, desde: 'busqueda' }));
+      return a;
+    }));
+    return hay.length;
+  }
+  function marcarStock(el, p) {
+    const d = stockDe.get(p.id); if (!d) return;
+    const bd = el.querySelector('.bd'); bd.textContent = 'En stock'; bd.classList.add('si');
+    const l = document.createElement('span'); l.className = 'cash hay'; l.innerHTML = `En stock: ${esc(talleStock(d))}, <b>${fmtPesos(d.precio)}</b>`; el.append(l);
+  }
+  const pintarFichaStock = (p) => {
+    const d = stockDe.get(p.id), a = $('#dDisp'); a.hidden = !d; if (!d) return;
+    a.href = `stock#${d.id}`; a.innerHTML = `<span><b>En stock para llevar ya</b><span>${esc(talleStock(d))}, ${fmtPesos(d.precio)}</span></span><span class="ir">Ver y comprar</span>`;
+  };
+  (async () => {
+    try {
+      const vivo = fetch('/api/stock', { signal: AbortSignal.timeout?.(6000) }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+      const { items } = await fetch('data/stock.json').then((r) => r.json()), al = await vivo;
+      enStock = items.map((d) => ({ ...d, ...al[d.id] })).filter((d) => !d.agotado && d.link);
+      enStock.forEach((d) => {
+        d._s = norm([d.nombre, d.marca, d.tipo, OTROS[d.tipo] || '', d.talles.map((t) => t.t).join(' '), 'stock'].join(' '));
+        (d.catalogo || []).forEach((id) => { stockDe.set(id, d); });
+      });
+      // la grilla ya puede estar dibujada: se completa sin volver a armarla
+      document.querySelectorAll('#grid .tile').forEach((t) => { const p = list[+t.dataset.i]; if (p) marcarStock(t, p); });
+      if (!isHome()) { const n = pintarStock(); if (n) $('#empty').hidden = true; }
+      if (dlg.open && list[cur]) pintarFichaStock(list[cur]);
+    } catch { /* sin datos de stock el catálogo sigue igual */ }
+  })();
   function tile(p, i) {
     const d = document.createElement('div');
     d.className = 'tile'; d.dataset.i = i; d.setAttribute('role', 'button'); d.setAttribute('tabindex', '0');
@@ -822,6 +867,7 @@ ${productUrl(p)}`;
     d.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(i); }
     });
+    marcarStock(d, p);
     return d;
   }
   let entrada = false; // true justo después de buscar o filtrar: los primeros resultados entran escalonados
@@ -845,7 +891,8 @@ ${productUrl(p)}`;
     $('#grid').replaceChildren();
     const n = list.length;
     $('#count').textContent = n ? `${n.toLocaleString('es-AR')} ${n === 1 ? 'producto' : 'productos'}${tcFijo > 0 ? ' · precios en USD · ' + blueTxt() : ''}` : '';
-    $('#empty').hidden = n > 0;
+    const hayStock = pintarStock();
+    $('#empty').hidden = n > 0 || hayStock > 0;
     if (!n) $('#emptyMsg').textContent = state.ver === 'stock'
       ? 'Todavía no hay productos con precio publicado. Escribinos por WhatsApp o Instagram y lo conseguimos.'
       : state.q
@@ -992,6 +1039,7 @@ ${productUrl(p)}`;
       bl.hidden = false; bl.textContent = p.brand; bl.dataset.slug = p.brandSlug;
     } else { bl.hidden = true; }
     const pr = $('#dPrice'); pr.hidden = !priceSpan(p); if (!pr.hidden) pr.innerHTML = priceSpan(p) + (tcFijo > 0 && p.price > 0 ? `<small class="blueeq">≈ ${fmtPesos(p.price * tcFijo)} · ${blueTxt()}</small>` : '');
+    pintarFichaStock(p);
     const dc = $('#dCash'); const cl = cashLine(p, 'dcash'); dc.hidden = !cl; dc.innerHTML = cl;
     const tl = $('#dTalles'); selTalle = '';
     if (p.talles) {
@@ -1161,7 +1209,7 @@ ${productUrl(p)}`;
   $('#q').addEventListener('input', (e) => {
     clearTimeout(t); clearTimeout(tBusca);
     // cuando deja de escribir: qué buscó y si encontró algo
-    tBusca = setTimeout(() => { const q = state.q.trim(); if (q.length > 2) track('search', { search_string: q, resultados: list.length }); }, 1800);
+    tBusca = setTimeout(() => { const q = state.q.trim(); if (q.length > 2) track('search', { search_string: q, resultados: list.length + buscarStock().length }); }, 1800);
     t = setTimeout(() => {
       const q = e.target.value.trim();
       go(q ? { q, brand: '', tipo: '', color: '', ver: 'todo' } : { q: '' }, true);

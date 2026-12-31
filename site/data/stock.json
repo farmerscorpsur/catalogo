@@ -7,7 +7,7 @@
    "nombre": "Corteiz Alcatraz T-Shirt (White)",
    "marca": "Corteiz",
    "tipo": "remeras",
-   "precio": 82500,
+   "precio": 75000,
    "talles": [
     {
      "t": "M",
@@ -18,56 +18,88 @@
    "unidades": 1,
    "link": "https://supplyba.store/productos/corteiz-alcatraz-t-shirt-white",
    "fotos": [
-    "img/stock/g-tw.webp"
+    "img/stock/f-tw1.webp",
+    "img/stock/f-tw2.webp",
+    "img/stock/f-tw3.webp",
+    "img/stock/f-tw4.webp",
+    "img/stock/f-tw5.webp"
    ],
    "modelo": {
     "forma": "prenda",
-    "tex": "remera-alcatraz",
+    "tex": "rtw",
     "tela": "punto",
-    "interior": "#b9bcc0",
-    "tono": "#cfcfcf"
-   }
+    "interior": "#b9bcc0"
+   },
+   "catalogo": [
+    "corteiz-13-97fe00fe"
+   ]
   },
   {
    "id": "remera-greatness-negra",
    "nombre": "Corteiz x Central Cee Can't Rush Greatness T-Shirt (Black)",
    "marca": "Corteiz",
    "tipo": "remeras",
-   "precio": 82500,
-   "talles": [],
+   "precio": 75000,
+   "talles": [
+    {
+     "t": "XL",
+     "n": 1
+    }
+   ],
    "medida": null,
    "unidades": 1,
    "link": "https://supplyba.store/productos/corteiz-x-central-cee-can-t-rush-greatness-t-shirt-black",
    "fotos": [
-    "img/stock/g-teeb.webp"
+    "img/stock/f-tn1.webp",
+    "img/stock/f-tn2.webp",
+    "img/stock/f-tn3.webp",
+    "img/stock/f-tn4.webp",
+    "img/stock/f-tn5.webp"
    ],
    "modelo": {
     "forma": "prenda",
-    "tex": "remera-greatness",
+    "tex": "crg",
     "tela": "punto",
     "interior": "#141415"
-   }
+   },
+   "catalogo": [
+    "corteiz-37-d5aad4b7"
+   ]
   },
   {
    "id": "jort-yakuza",
    "nombre": "Derschutze Yakuza Black Denim Jorts",
    "marca": "Der Schutze",
    "tipo": "shorts",
-   "precio": 104500,
-   "talles": [],
+   "precio": 105000,
+   "talles": [
+    {
+     "t": "30",
+     "n": 1
+    }
+   ],
    "medida": null,
    "unidades": 1,
    "link": "https://supplyba.store/productos/derschutze-yakuza-black-denim-jorts",
    "fotos": [
-    "img/stock/g-jr2.webp",
-    "img/stock/g-jr1.webp"
+    "img/stock/f-jort1.webp",
+    "img/stock/f-jort2.webp",
+    "img/stock/f-jort3.webp",
+    "img/stock/f-jort4.webp",
+    "img/stock/f-jort5.webp",
+    "img/stock/f-jort6.webp",
+    "img/stock/f-jort7.webp",
+    "img/stock/f-jort8.webp"
    ],
    "modelo": {
     "forma": "prenda",
-    "tex": "jort-yakuza",
+    "tex": "jort",
     "tela": "denim",
-    "interior": "#3b4252"
-   }
+    "interior": "#2a2d38"
+   },
+   "catalogo": [
+    "der-schutze-40-7cfe8e32"
+   ]
   },
   {
    "id": "bermuda-mertra",
@@ -85,15 +117,16 @@
    "unidades": 1,
    "link": "https://supplyba.store/productos/mertra-bermuda-jogging-gris-talle-m",
    "fotos": [
-    "img/stock/g-mer1.webp",
-    "img/stock/g-mer2.webp",
-    "img/stock/g-mer3.webp",
-    "img/stock/g-mer4.webp",
-    "img/stock/g-mer5.webp"
+    "img/stock/f-mer1.webp",
+    "img/stock/f-mer2.webp",
+    "img/stock/f-mer3.webp",
+    "img/stock/f-mer4.webp",
+    "img/stock/f-mer5.webp",
+    "img/stock/f-mer6.webp"
    ],
    "modelo": {
     "forma": "prenda",
-    "tex": "bermuda-mertra",
+    "tex": "mertra",
     "tela": "frisa",
     "interior": "#b4b4b4"
    }
@@ -103,7 +136,7 @@
    "nombre": "Supreme x Hanes Boxers Brief 1u",
    "marca": "Supreme",
    "tipo": "boxers",
-   "precio": 41800,
+   "precio": 30000,
    "talles": [
     {
      "t": "M",
@@ -118,9 +151,9 @@
    "unidades": 3,
    "link": "https://supplyba.store/productos/supreme-x-hanes-boxers-brief-1u",
    "fotos": [
-    "img/stock/g-box2.webp",
-    "img/stock/g-box3.webp",
-    "img/stock/g-box1.webp"
+    "img/stock/f-box1.webp",
+    "img/stock/f-box2.webp",
+    "img/stock/f-box3.webp"
    ],
    "modelo": {
     "forma": "prenda",
@@ -129,6 +162,28 @@
     "tela": "punto",
     "interior": "#b9bcc0",
     "tono": "#cfcfcf"
+   },
+   "catalogo": [
+    "supreme-162-a1637b7a"
+   ]
+  },
+  {
+   "id": "medias-supreme-hanes",
+   "nombre": "Supreme x Hanes Crew Socks Blancas (Pack x4)",
+   "marca": "Supreme",
+   "tipo": "medias",
+   "precio": 70000,
+   "talles": [],
+   "medida": null,
+   "unidades": 1,
+   "link": "https://supplyba.store/productos/supreme-x-hanes-crew-socks-blancas-pack-x4",
+   "fotos": [
+    "img/stock/f-med1.webp",
+    "img/stock/f-med2.webp"
+   ],
+   "modelo": {
+    "forma": "paquete",
+    "tex": "medias"
    }
   },
   {
@@ -136,91 +191,130 @@
    "nombre": "Chrome Hearts Cross Belt",
    "marca": "Chrome Hearts",
    "tipo": "cinturones",
-   "precio": 39600,
-   "talles": [],
+   "precio": 35000,
+   "talles": [
+    {
+     "t": "110 cm",
+     "n": 1
+    }
+   ],
    "medida": null,
    "unidades": 1,
    "link": "https://supplyba.store/productos/chrome-hearts-cross-belt",
    "fotos": [
-    "img/stock/g-b2.webp"
+    "img/stock/f-cn2.webp",
+    "img/stock/f-cn3.webp",
+    "img/stock/f-cin1.webp"
    ],
    "modelo": {
     "forma": "cinturon",
     "tex": "cinturon-negro"
-   }
+   },
+   "catalogo": [
+    "chrome-hearts-2-84580f69"
+   ]
   },
   {
    "id": "cinturon-cruces-negras",
    "nombre": "Chrome Hearts Cross Belt (Blanco, Cruces Negras)",
    "marca": "Chrome Hearts",
    "tipo": "cinturones",
-   "precio": 39600,
-   "talles": [],
+   "precio": 35000,
+   "talles": [
+    {
+     "t": "110 cm",
+     "n": 1
+    }
+   ],
    "medida": null,
    "unidades": 1,
    "link": "https://supplyba.store/productos/chrome-hearts-cross-belt-blanco-cruces-negras",
    "fotos": [
-    "img/stock/g-b26.webp"
+    "img/stock/f-cbn2.webp",
+    "img/stock/f-cbn3.webp",
+    "img/stock/f-cin1.webp"
    ],
    "modelo": {
     "forma": "cinturon",
     "tex": "cinturon-cruces-negras"
-   }
+   },
+   "catalogo": [
+    "chrome-hearts-26-c4ea35d8"
+   ]
   },
   {
    "id": "cinturon-cruces-blancas",
    "nombre": "Chrome Hearts Cross Belt (Blanco, Cruces Blancas)",
    "marca": "Chrome Hearts",
    "tipo": "cinturones",
-   "precio": 39600,
-   "talles": [],
+   "precio": 35000,
+   "talles": [
+    {
+     "t": "110 cm",
+     "n": 1
+    }
+   ],
    "medida": null,
    "unidades": 1,
    "link": "https://supplyba.store/productos/chrome-hearts-cross-belt-blanco-cruces-blancas",
    "fotos": [
-    "img/stock/g-b42.webp"
+    "img/stock/f-cbb2.webp",
+    "img/stock/f-cbb3.webp",
+    "img/stock/f-cin1.webp"
    ],
    "modelo": {
     "forma": "cinturon",
     "tex": "cinturon-cruces-blancas"
-   }
+   },
+   "catalogo": [
+    "chrome-hearts-42-cd079637"
+   ]
   },
   {
    "id": "bandolera-sex-records",
    "nombre": "Chrome Hearts Sex Records Camo Cross Patch Crossbody Bag (Beige)",
    "marca": "Chrome Hearts",
    "tipo": "bandolera",
-   "precio": 71500,
+   "precio": 80000,
    "talles": [],
    "medida": null,
    "unidades": 1,
    "link": "https://supplyba.store/productos/chrome-hearts-sex-records-camo-cross-patch-crossbody-bag-beige",
    "fotos": [
-    "img/stock/g-bag1.webp",
-    "img/stock/g-bag2.webp"
+    "img/stock/f-bag1.webp",
+    "img/stock/f-bag2.webp",
+    "img/stock/f-bag3.webp",
+    "img/stock/f-bag4.webp",
+    "img/stock/f-bag5.webp"
    ],
    "modelo": {
     "forma": "bolso",
-    "tex": "bandolera"
-   }
+    "tex": "bolso"
+   },
+   "catalogo": [
+    "chrome-hearts-146-bdf99ebc"
+   ]
   },
   {
    "id": "gorra-alcatraz-blanca",
    "nombre": "Corteiz Alcatraz Hat (Blanca y Gris)",
    "marca": "Corteiz",
    "tipo": "gorras",
-   "precio": 46200,
+   "precio": 45000,
    "talles": [],
    "medida": null,
    "unidades": 1,
    "link": "https://supplyba.store/productos/corteiz-alcatraz-hat-blanca-y-gris",
    "fotos": [
-    "img/stock/g-hw.webp",
-    "img/stock/g-hw2.webp"
+    "img/stock/f-gb1.webp",
+    "img/stock/f-gb2.webp",
+    "img/stock/f-gb3.webp",
+    "img/stock/f-gb4.webp",
+    "img/stock/f-gb5.webp"
    ],
    "modelo": {
     "forma": "gorra",
-    "tex": "gorra-blanca"
+    "tex": "gorra-b"
    }
   },
   {
@@ -228,19 +322,18 @@
    "nombre": "Corteiz Alcatraz Hat (Negra y Roja)",
    "marca": "Corteiz",
    "tipo": "gorras",
-   "precio": 46200,
+   "precio": 45000,
    "talles": [],
    "medida": null,
    "unidades": 1,
    "link": "https://supplyba.store/productos/corteiz-alcatraz-hat-negra-y-roja",
    "fotos": [
-    "img/stock/g-hn.webp",
-    "img/stock/g-hn2.webp",
-    "img/stock/g-hn3.webp"
+    "img/stock/f-gn1.webp",
+    "img/stock/f-gn2.webp"
    ],
    "modelo": {
     "forma": "gorra",
-    "tex": "gorra-negra"
+    "tex": "gorra-n"
    }
   },
   {
@@ -248,13 +341,14 @@
    "nombre": "Silicone Necklace Fucsia",
    "marca": "Chrome Hearts",
    "tipo": "collares",
-   "precio": 25300,
+   "precio": 25000,
    "talles": [],
    "medida": null,
-   "unidades": 1,
+   "unidades": 2,
    "link": "https://supplyba.store/productos/silicone-necklace-fucsia",
    "fotos": [
-    "img/stock/g-nfuc.webp"
+    "img/stock/f-cf1.webp",
+    "img/stock/f-cf2.webp"
    ],
    "modelo": {
     "forma": "collar",
@@ -266,13 +360,15 @@
    "nombre": "Silicone Necklace Rojo",
    "marca": "Chrome Hearts",
    "tipo": "collares",
-   "precio": 25300,
+   "precio": 25000,
    "talles": [],
    "medida": null,
-   "unidades": 1,
+   "unidades": 2,
    "link": "https://supplyba.store/productos/silicone-necklace-rojo",
    "fotos": [
-    "img/stock/g-nroj.webp"
+    "img/stock/f-cr1.webp",
+    "img/stock/f-cr2.webp",
+    "img/stock/f-cr3.webp"
    ],
    "modelo": {
     "forma": "collar",
@@ -284,13 +380,15 @@
    "nombre": "Silicone Necklace Transparente",
    "marca": "Chrome Hearts",
    "tipo": "collares",
-   "precio": 25300,
+   "precio": 25000,
    "talles": [],
    "medida": null,
-   "unidades": 1,
+   "unidades": 2,
    "link": "https://supplyba.store/productos/silicone-necklace-transparente",
    "fotos": [
-    "img/stock/g-ntra.webp"
+    "img/stock/f-ct1.webp",
+    "img/stock/f-ct2.webp",
+    "img/stock/f-ct3.webp"
    ],
    "modelo": {
     "forma": "collar",
@@ -314,7 +412,8 @@
    "modelo": {
     "forma": "anillo",
     "tex": "anillo-hex"
-   }
+   },
+   "agotado": true
   }
  ]
 }
