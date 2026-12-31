@@ -68,3 +68,16 @@ test('una base creada antes de sumar métricas de redes se actualiza sin perder 
   assert.deepEqual([r.desde, r.views, r.alcance, r.nuevos, r.bajas], ['2025-12-02', 97350, 16700, 437, null]);
   assert.equal((await p('POST', 'redes', { cuenta: 'X', fecha: '2026-12-29', desde: 'ayer' })).estado, 400);
 });
+
+test('importar días de redes: se reemplazan al repetir y no pisan lo cargado a mano', async () => {
+  const p = nuevo(), cuenta = 'Supply · Instagram';
+  await p('POST', 'redes', { cuenta, fecha: '2026-12-02', seguidores: 320 });
+  const dias = [{ fecha: '2026-12-01', views: 22, interacciones: -1, nuevos: 0 }, { fecha: '2026-12-02', views: 232 }];
+  assert.equal((await p('POST', 'importar-redes', { cuenta, fuente: 'Meta', dias })).ok, true);
+  assert.equal((await p('POST', 'importar-redes', { cuenta, fuente: 'Meta', dias: [{ ...dias[0], views: 30 }, dias[1]] })).ok, true);
+  const d = await p('GET', 'data'), imp = d.redes.filter((x) => x.fuente).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  assert.equal(d.redes.length, 3);
+  assert.deepEqual(imp.map((x) => [x.fecha, x.cuenta, x.views, x.interacciones, x.alcance, x.creado_por]), [['2026-12-01', cuenta, 30, -1, null, 'Uno'], ['2026-12-02', cuenta, 232, null, null, 'Uno']]);
+  assert.equal(d.actividad.filter((a) => /importados/.test(a.resumen)).length, 2);
+  for (const malo of [[], [{ views: 1 }], [{ fecha: 'ayer', views: 1 }], [{ fecha: '2026-12-01', views: 'x' }], [dias[0], dias[0]]]) assert.equal((await p('POST', 'importar-redes', { cuenta, fuente: 'Meta', dias: malo })).estado, 400);
+});

@@ -193,22 +193,29 @@ function chart(id, config) {
 }
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 // Hasta 14 días va por día, hasta tres meses por semana y después por mes: con pocas ventas, los días sueltos quedan casi todos vacíos.
-function serieVentas(ventas, r) {
-  const fin = r ? r[1] : [today(), ...ventas.map((v) => v.fecha)].sort().at(-1);
-  const ini = r ? r[0] : [addDays(fin, -27), ...ventas.map((v) => v.fecha)].sort()[0];
+function agruparFechas(fechas, r, vacio) {
+  const fin = r ? r[1] : [today(), ...fechas].sort().at(-1);
+  const ini = r ? r[0] : [addDays(fin, -27), ...fechas].sort()[0];
   const dias = Math.round((new Date(fin) - new Date(ini)) / 864e5) + 1;
   const paso = dias <= 14 ? 'dia' : dias <= 93 ? 'semana' : 'mes';
   const clave = (f) => { if (paso === 'dia') return f; if (paso === 'mes') return f.slice(0, 7); const d = new Date(f + 'T12:00:00'); return addDays(f, -((d.getDay() + 6) % 7)); };
   const grupos = new Map();
   for (let f = ini; f <= fin; f = addDays(f, 1)) {
     const k = clave(f), g = grupos.get(k);
-    if (g) g.hasta = f; else grupos.set(k, { desde: f, hasta: f, neta: 0, gan: 0, n: 0 });
+    if (g) g.hasta = f; else grupos.set(k, { desde: f, hasta: f, ...vacio });
   }
-  for (const v of ventas) { const g = grupos.get(clave(v.fecha)), m = vm(v); if (g) { g.neta += m.neta; g.gan += m.gan; g.n++; } }
   const dia = (f) => +f.slice(8), mes = (f) => MESES[+f.slice(5, 7) - 1];
-  return { paso, grupos: [...grupos.values()].map((g) => ({ ...g,
-    corto: paso === 'mes' ? [mes(g.desde), g.desde.slice(0, 4)] : g.desde === g.hasta ? [String(dia(g.desde)), mes(g.desde)] : [`${dia(g.desde)}–${dia(g.hasta)}`, mes(g.hasta)],
-    largo: paso === 'mes' ? `${mes(g.desde)} ${g.desde.slice(0, 4)}` : g.desde === g.hasta ? `${dia(g.desde)} ${mes(g.desde)}` : `${dia(g.desde)} ${mes(g.desde)} al ${dia(g.hasta)} ${mes(g.hasta)}` })) };
+  for (const g of grupos.values()) {
+    const un = g.desde === g.hasta;
+    g.corto = paso === 'mes' ? [mes(g.desde), g.desde.slice(0, 4)] : un ? [String(dia(g.desde)), mes(g.desde)] : [`${dia(g.desde)}–${dia(g.hasta)}`, mes(g.hasta)];
+    g.largo = paso === 'mes' ? `${mes(g.desde)} ${g.desde.slice(0, 4)}` : un ? `${dia(g.desde)} ${mes(g.desde)}` : `${dia(g.desde)} ${mes(g.desde)} al ${dia(g.hasta)} ${mes(g.hasta)}`;
+  }
+  return { paso, grupos: [...grupos.values()], de: (f) => grupos.get(clave(f)) };
+}
+function serieVentas(ventas, r) {
+  const s = agruparFechas(ventas.map((v) => v.fecha), r, { neta: 0, gan: 0, n: 0 });
+  for (const v of ventas) { const g = s.de(v.fecha), m = vm(v); if (g) { g.neta += m.neta; g.gan += m.gan; g.n++; } }
+  return s;
 }
 const COLOR = { costo: '#1a1a1a', gan: '#2fa56a', perdida: '#c62f2f' };
 function graficoVentas(id, ventas, r) {
@@ -219,22 +226,28 @@ function graficoVentas(id, ventas, r) {
   return `<div class="card"><div class="gv">${dato('Facturado', neta)}${dato('Costos', neta - gan, COLOR.costo)}${gan < 0 ? dato('Pérdida', gan, COLOR.perdida) : dato('Ganancia', gan, COLOR.gan)}</div>
     ${grupos.length > 1 && neta ? `<div class="chart-box"><canvas id="${id}" role="img" aria-label="Facturado por ${paso === 'dia' ? 'día' : paso}: ${esc(grupos.filter((g) => g.n).map((g) => `${g.largo} ${money(g.neta)}, ganancia ${money(g.gan)}`).join('; '))}"></canvas></div>` : ''}</div>`;
 }
+const fuente = "'Space Grotesk', system-ui, sans-serif";
+// Escribe el total arriba de cada barra; si no entran todos, solo el más alto
+const etiquetas = (grupos, valor, texto, alto = valor) => ({ id: 'etiquetas', afterDatasetsDraw(c) {
+  const { ctx, scales: { x, y } } = c, todos = c.width / grupos.length >= 46, max = Math.max(...grupos.map(valor));
+  ctx.save(); ctx.font = `600 13px ${fuente}`; ctx.fillStyle = '#050505'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineJoin = 'round';
+  grupos.forEach((g, i) => {
+    if (valor(g) <= 0 || (!todos && valor(g) !== max)) return;
+    const donde = [texto(valor(g)), x.getPixelForValue(i), y.getPixelForValue(alto(g)) - 6];
+    ctx.strokeText(...donde); ctx.fillText(...donde);
+  });
+  ctx.restore();
+} });
+const ejes = (fmt) => ({
+  y: { stacked: true, border: { display: false }, grid: { color: (c) => (c.tick?.value === 0 ? '#8a8a8a' : '#e6e6e6'), drawTicks: false }, ticks: { callback: fmt, maxTicksLimit: 5, padding: 8, font: { family: fuente, size: 12 } } },
+  x: { stacked: true, border: { display: false }, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 8, font: { family: fuente, size: 12 } } } });
+const globito = (grupos, renglones) => ({ backgroundColor: '#050505', padding: 12, cornerRadius: 0, displayColors: false,
+  titleFont: { family: fuente, size: 13 }, bodyFont: { family: fuente, size: 13 }, bodySpacing: 5, filter: (c) => c.datasetIndex === 0,
+  callbacks: { title: (c) => (c[0] ? grupos[c[0].dataIndex].largo : ''), label: (c) => renglones(grupos[c.dataIndex]) } });
 function chartVentas(id, ventas, r) {
   if (!ventas.length || !qs('#' + id)) return;
   const { grupos } = serieVentas(ventas, r);
-  const fuente = "'Space Grotesk', system-ui, sans-serif";
-  const max = Math.max(...grupos.map((g) => g.neta));
-  // Escribe lo facturado arriba de cada barra; si no entran todos, solo el más alto
-  const montos = { id: 'montos', afterDatasetsDraw(c) {
-    const { ctx, scales: { x, y } } = c, todos = c.width / grupos.length >= 46;
-    ctx.save(); ctx.font = `600 13px ${fuente}`; ctx.fillStyle = '#050505'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineJoin = 'round';
-    grupos.forEach((g, i) => {
-      if (g.neta <= 0 || (!todos && g.neta !== max)) return;
-      const donde = [short(g.neta), x.getPixelForValue(i), y.getPixelForValue(Math.max(g.neta, g.gan)) - 6];
-      ctx.strokeText(...donde); ctx.fillText(...donde);
-    });
-    ctx.restore();
-  } };
+  const montos = etiquetas(grupos, (g) => g.neta, short, (g) => Math.max(g.neta, g.gan));
   const serie = (label, f, color) => ({ label, data: grupos.map(f), backgroundColor: color, maxBarThickness: 64, categoryPercentage: .8, barPercentage: .9, borderColor: '#fff', borderWidth: { top: 0 }, stack: 'v' });
   const costo = serie('Costos', (g) => Math.min(g.neta, Math.max(0, g.neta - g.gan)), COLOR.costo);
   const ganancia = serie('Ganancia', (g) => g.gan, (c) => (c.raw < 0 ? COLOR.perdida : COLOR.gan));
@@ -242,13 +255,9 @@ function chartVentas(id, ventas, r) {
   ganancia.borderSkipped = false;
   chart(id, { type: 'bar', data: { labels: grupos.map((g) => g.corto), datasets: [costo, ganancia] }, plugins: [montos],
     options: { layout: { padding: { top: 24 } },
-      plugins: { legend: { display: false }, tooltip: { backgroundColor: '#050505', padding: 12, cornerRadius: 0, displayColors: false,
-        titleFont: { family: fuente, size: 13 }, bodyFont: { family: fuente, size: 13 }, bodySpacing: 5, filter: (c) => c.datasetIndex === 0,
-        callbacks: { title: (c) => (c[0] ? grupos[c[0].dataIndex].largo : ''), label: (c) => { const g = grupos[c.dataIndex];
-          return g.n ? [`${g.n} venta${g.n === 1 ? '' : 's'}`, `Facturado: ${money(g.neta)}`, `Costos: ${money(g.neta - g.gan)}`, `${g.gan < 0 ? 'Pérdida' : 'Ganancia'}: ${money(g.gan)}${g.neta > 0 ? ` (${pct(g.gan / g.neta)})` : ''}`] : 'Sin ventas'; } } } },
-      scales: {
-        y: { stacked: true, border: { display: false }, grid: { color: (c) => (c.tick?.value === 0 ? '#8a8a8a' : '#e6e6e6'), drawTicks: false }, ticks: { callback: (v) => short(v), maxTicksLimit: 5, padding: 8, font: { family: fuente, size: 12 } } },
-        x: { stacked: true, border: { display: false }, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 8, font: { family: fuente, size: 12 } } } } } });
+      plugins: { legend: { display: false }, tooltip: globito(grupos, (g) => (g.n ? [`${g.n} venta${g.n === 1 ? '' : 's'}`, `Facturado: ${money(g.neta)}`, `Costos: ${money(g.neta - g.gan)}`,
+        `${g.gan < 0 ? 'Pérdida' : 'Ganancia'}: ${money(g.gan)}${g.neta > 0 ? ` (${pct(g.gan / g.neta)})` : ''}`] : 'Sin ventas')) },
+      scales: ejes((v) => short(v)) } });
 }
 
 // ───────────────────────── Componentes ─────────────────────────
@@ -424,11 +433,12 @@ function statsCuenta(cuenta, r = rango()) {
   // Se compara contra el último dato anterior al período; si no hay, contra el primero de adentro
   const base = (r && conSeg.filter((x) => x.fecha < r[0]).at(-1)) || conSeg[0];
   const total = (k) => (en.some((x) => x[k] != null) ? sum(en, (x) => x[k]) : null);
-  const tramos = en.filter((x) => x.desde && x.nuevos != null);
   const medido = fin && fin !== base && enRango(fin.fecha, r) ? fin.seguidores - base.seguidores : null;
+  // Donde hay dos conteos de seguidores vale la diferencia; antes del primero se suman los que entraron menos los que se fueron
+  const altas = en.filter((x) => x.nuevos != null && (medido == null || x.fecha <= base.fecha));
   return { last: rows.at(-1), fin, tot: Object.fromEntries(METRICAS.map(([k]) => [k, total(k)])),
-    crecio: medido == null && !tramos.length ? null : (medido || 0) + sum(tramos, (x) => x.nuevos - (x.bajas || 0)),
-    sinBajas: tramos.some((x) => x.bajas == null),
+    crecio: medido == null && !altas.length ? null : (medido || 0) + sum(altas, (x) => x.nuevos - (x.bajas || 0)),
+    sinBajas: altas.some((x) => x.bajas == null),
     afuera: rows.filter((x) => x.desde && !cargaEn(x, r) && x.fecha >= r[0] && x.desde <= r[1]) };
 }
 function canalDeCuenta(c) { const l = c.toLowerCase(); return l.includes('instagram') ? 'Instagram' : l.includes('tiktok') ? 'TikTok' : l.includes('discord') ? 'Discord' : l.includes('facebook') ? 'Facebook' : 'Otro'; }
@@ -452,14 +462,38 @@ function cuentaCard(c) {
     ${s.afuera.map((x) => `<div class="hint">Hay un total del ${tramo(x)}. Para verlo elegí Todo o un período que lo incluya entero.</div>`).join('')}
   </div>`;
 }
+const nCorto = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',') + 'k' : num(n));
+const NEG = [['supply', 'Supply', '#1a1a1a'], ['argenreps', 'ArgenReps', '#e0a100']];
+function serieViews(r) {
+  const filas = S.data.redes.filter((x) => x.views != null && !x.desde && enRango(x.fecha, r));
+  const s = agruparFechas(filas.map((x) => x.fecha), r, { supply: 0, argenreps: 0 });
+  for (const x of filas) { const g = s.de(x.fecha); if (g) g[negocioDeCuenta(x.cuenta)] += x.views; }
+  return { ...s, hay: filas.some((x) => x.views > 0), con: new Set(filas.map((x) => negocioDeCuenta(x.cuenta))) };
+}
+function graficoViews(r) {
+  const { paso, grupos, hay, con } = serieViews(r);
+  if (!hay || grupos.length < 2) return '';
+  const fuera = S.data.redes.filter((x) => x.desde && x.views && cargaEn(x, r));
+  return `<h3>Views por ${paso === 'dia' ? 'día' : paso}</h3><div class="card"><div class="gv">${NEG.map(([k, l, c]) => `<div><span><i style="background:${c}"></i>${l}</span><b>${con.has(k) ? num(sum(grupos, (g) => g[k])) : '—'}</b></div>`).join('')}</div>
+    <div class="chart-box"><canvas id="cViews" role="img" aria-label="${esc(grupos.map((g) => `${g.largo}: Supply ${num(g.supply)}, ArgenReps ${num(g.argenreps)}`).join('; '))}"></canvas></div>
+    ${fuera.length ? `<p class="nota">No incluye ${fuera.map((x) => `${esc(x.cuenta)} (${num(x.views)} views)`).join(' ni ')}: de esa cuenta hay solo un total, sin detalle por día.</p>` : ''}</div>`;
+}
+function chartViews(r) {
+  if (!qs('#cViews')) return;
+  const { grupos } = serieViews(r), total = (g) => g.supply + g.argenreps;
+  chart('cViews', { type: 'bar', data: { labels: grupos.map((g) => g.corto), datasets: NEG.map(([k, l, c]) => ({ label: l, data: grupos.map((g) => g[k]), backgroundColor: c, maxBarThickness: 64, categoryPercentage: .8, barPercentage: .9 })) },
+    plugins: [etiquetas(grupos, total, nCorto)],
+    options: { layout: { padding: { top: 24 } }, scales: ejes((v) => nCorto(v)),
+      plugins: { legend: { display: false }, tooltip: globito(grupos, (g) => [`Total: ${num(total(g))} views`, ...NEG.map(([k, l]) => `${l}: ${num(g[k])}`)]) } } });
+}
 function chartSeguidores(id, cuentas) {
   const colors = ['#d9dbe0', '#1c7a4d', '#b18cff', '#6ea8fe', '#f5b84b', '#ff6b6b'];
   const r = rango();
   const fechas = [...new Set(S.data.redes.filter((x) => cuentas.includes(x.cuenta) && x.seguidores != null && enRango(x.fecha, r)).map((x) => x.fecha))].sort();
-  if (!fechas.length) return false;
+  if (fechas.length < 2) return false; // un solo punto no dice nada
   chart(id, { type: 'line', data: { labels: fechas.map(fmtDate), datasets: cuentas.map((c, i) => {
     const map = new Map(S.data.redes.filter((x) => x.cuenta === c && x.seguidores != null).map((x) => [x.fecha, x.seguidores]));
-    return { label: c, money: false, data: fechas.map((f) => map.get(f) ?? null), spanGaps: true, borderColor: colors[i % 6], backgroundColor: colors[i % 6], tension: .3, pointRadius: 2 };
+    return { label: c, money: false, data: fechas.map((f) => map.get(f) ?? null), spanGaps: true, borderColor: colors[i % 6], backgroundColor: colors[i % 6], tension: .3, pointRadius: fechas.length > 40 ? 0 : 2 };
   }).filter((d) => d.data.some((x) => x != null)) },
   options: { scales: { y: { ticks: { callback: (v) => num(v) } }, x: { ticks: { maxRotation: 0, maxTicksLimit: 6 } } } } });
   return true;
@@ -500,21 +534,24 @@ function viewArgenreps() {
 
 function viewRedes() {
   const cuentas = cfg().cuentas;
-  S.afterRender = () => { if (!chartSeguidores('cSeg', cuentas)) qs('#cSeg')?.closest('.card')?.classList.add('hidden'); };
-  const r = rango(), cargas = S.data.redes.filter((x) => cargaEn(x, r));
+  S.afterRender = () => { chartViews(rango()); if (!chartSeguidores('cSeg', cuentas)) qs('#cSeg')?.closest('.card')?.classList.add('hidden'); };
+  const r = rango(), todas = S.data.redes.filter((x) => cargaEn(x, r)), cargas = todas.filter((x) => !x.fuente);
   const stats = cuentas.map((c) => [negocioDeCuenta(c), statsCuenta(c, r).tot]);
   const totales = [['views', 'Views totales'], ['alcance', 'Alcance'], ['visitas', 'Visitas al perfil'], ['clics_link', 'Clics al link']].map(([k, l]) => {
-    const de = (n) => sum(stats.filter((x) => x[0] === n), (x) => x[1][k]), hay = stats.some((x) => x[1][k] != null);
-    return kpi(l, hay ? num(de('supply') + de('argenreps')) : '—', hay ? `Supply ${num(de('supply'))}<br>ArgenReps ${num(de('argenreps'))}` : '');
+    const de = (n) => sum(stats.filter((x) => x[0] === n), (x) => x[1][k]), hay = stats.some((x) => x[1][k] != null), sub = (n) => (stats.some((x) => x[0] === n && x[1][k] != null) ? num(de(n)) : '—');
+    return kpi(l, hay ? num(de('supply') + de('argenreps')) : '—', hay ? `Supply ${sub('supply')}<br>ArgenReps ${sub('argenreps')}` : '');
   }).join('');
   return `<h2>Redes</h2>
   ${selectorPeriodo()}
   <button class="btn primary" data-action="nueva-red">+ Cargar métricas</button>
   <p class="hint">Cargá los números una vez por semana (o por día si querés más detalle). Tocá una cuenta para cargarle datos.</p>
-  <div class="kpis">${totales}</div><br>
-  <div class="card"><div class="chart-box tall"><canvas id="cSeg"></canvas></div></div>
+  <div class="kpis">${totales}</div>
+  <p class="nota">El alcance es la suma de cada día: quien los vio en varios días cuenta más de una vez.</p>
+  ${graficoViews(r)}
+  <div class="card"><h3>Seguidores</h3><div class="chart-box tall"><canvas id="cSeg"></canvas></div></div>
   ${cuentas.map(cuentaCard).join('')}
   <h3>Historial</h3>
+  ${cuentas.map((c) => todas.filter((x) => x.fuente && x.cuenta === c)).filter((l) => l.length).map((l) => `<p class="hint">${esc(l[0].cuenta)}: ${num(l.length)} días importados de ${esc(l[0].fuente)}, hasta el ${fechaLarga(l[0].fecha)}.</p>`).join('')}
   <div class="list">${cargas.slice(0, 60).map((x) => `<div class="item" data-action="edit-red" data-id="${x.id}">
     <div class="main"><div class="t">${esc(x.cuenta)}</div><div class="d">${x.desde ? tramo(x) : fmtDate(x.fecha)} · ${esc(x.creado_por || '')}${x.views != null ? ' · ' + num(x.views) + ' views' : ''}${x.consultas != null ? ' · ' + num(x.consultas) + ' consultas' : ''}</div></div>
     <div class="r"><div class="a">${x.seguidores != null ? num(x.seguidores) : '—'}</div></div></div>`).join('') || '<div class="empty">Sin cargas en este período.</div>'}</div>`;

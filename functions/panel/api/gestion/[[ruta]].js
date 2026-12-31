@@ -1,5 +1,5 @@
 // Ventas, encargos, stock y caja. La puerta (_middleware.js) ya comprobó quién es y de dónde viene el pedido.
-import { FIELDS, pick, log, nowISO, ensureSchema } from '../../../../compartido/gestion.mjs';
+import { FIELDS, pick, log, importarRedes, nowISO, ensureSchema } from '../../../../compartido/gestion.mjs';
 import { usuarios } from '../../../../compartido/acceso.mjs';
 import { leerJson } from '../../../../compartido/cuerpo.mjs';
 
@@ -79,6 +79,15 @@ export async function onRequest({ request, env, data, params }) {
       if (stmts.length) await db.batch(stmts);
       await log(db, user, 'editar', 'ajustes', null, Object.keys(body).filter((k) => CONFIG_KEYS.includes(k)).join(', '));
       return json({ ok: true });
+    }
+
+    if (resource === 'importar-redes' && method === 'POST') {
+      const { cuenta, fuente, dias } = await leer();
+      if (!cuenta || !fuente || !Array.isArray(dias) || !dias.length || dias.length > 400) return json({ error: 'Importación inválida' }, 400);
+      if (new Set(dias.map((d) => d?.fecha)).size !== dias.length) return json({ error: 'Importación inválida: hay fechas repetidas' }, 400);
+      await importarRedes(db, String(cuenta), String(fuente), dias, user);
+      await log(db, user, 'crear', 'redes', null, `${cuenta}: ${dias.length} días importados de ${fuente}`);
+      return json({ ok: true, dias: dias.length });
     }
 
     if (!TABLES.includes(resource)) return json({ error: 'No encontrado' }, 404);

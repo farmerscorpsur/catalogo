@@ -1,8 +1,9 @@
 // Datos de gestión (ventas, encargos, stock, caja, redes). Viven en la base privada D1, nunca en el repo.
 // Columnas de redes sumadas después de crear la base: ensureSchema las agrega si faltan.
+// `fuente`: día importado de las estadísticas de la red (Meta, TikTok); vacío si se cargó a mano.
 // `desde`: la carga cubre de `desde` a `fecha` y solo cuenta en períodos que la contienen entera.
 const NUEVAS_REDES = ['desde TEXT', 'alcance INTEGER', 'visitas INTEGER', 'interacciones INTEGER', 'compartidos INTEGER',
-  'comentarios INTEGER', 'nuevos INTEGER', 'bajas INTEGER'];
+  'comentarios INTEGER', 'nuevos INTEGER', 'bajas INTEGER', 'fuente TEXT'];
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ventas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -68,6 +69,19 @@ export const FIELDS = {
   redes: ['fecha', 'cuenta', 'seguidores', 'views', 'likes', 'publicaciones', 'consultas', 'clics_link', 'notas',
     'desde', 'alcance', 'visitas', 'interacciones', 'compartidos', 'comentarios', 'nuevos', 'bajas'],
 };
+
+// Días de una cuenta bajados de su red. Volver a importar un tramo lo reemplaza, sin tocar lo cargado a mano.
+export function importarRedes(db, cuenta, fuente, dias, user) {
+  const filas = dias.map((d) => pick('redes', { ...d, cuenta, desde: null })), cuando = nowISO();
+  const fechas = filas.map((f) => f.fecha).sort();
+  const cols = ['fecha', 'cuenta', 'seguidores', 'views', 'likes', 'clics_link', 'alcance', 'visitas', 'interacciones', 'compartidos', 'comentarios', 'nuevos', 'bajas'];
+  // Una sola consulta con json_each: el plan gratis de D1 corta a las 50 consultas por pedido
+  return db.batch([
+    db.prepare('DELETE FROM redes WHERE cuenta = ? AND fuente IS NOT NULL AND fecha BETWEEN ? AND ?').bind(cuenta, fechas[0], fechas.at(-1)),
+    db.prepare(`INSERT INTO redes (${cols.join(',')}, fuente, creado_por, creado_en)
+      SELECT ${cols.map((c) => `json_extract(value, '$.${c}')`).join(', ')}, ?, ?, ? FROM json_each(?)`).bind(fuente, user, cuando, JSON.stringify(filas)),
+  ]);
+}
 
 export const nowISO = () => new Date().toISOString();
 

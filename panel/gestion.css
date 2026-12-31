@@ -163,3 +163,4 @@ details.more summary { color: var(--chrome); font-size: 14px; padding: 8px 0; cu
 .gv i { width: 11px; height: 11px; }
 .gv b { font-size: 20px; }
 @media (max-width: 480px) { .gv { flex-wrap: nowrap; justify-content: space-between; gap: 8px; } .gv b { font-size: 16px; } }
+.nota { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
