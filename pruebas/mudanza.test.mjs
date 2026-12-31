@@ -4,12 +4,12 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 
 const codigo = await fs.readFile(new URL('../site/mudanza.js', import.meta.url), 'utf8');
-function abrir(url, referrer, guardado = {}) {
+function abrir(url, referrer, guardado = {}, llegaAlNuevo = true) {
   const u = new URL(url), r = { ls: { ...guardado }, va: null, queda: null };
   const metodos = { getItem: (k) => (Object.hasOwn(r.ls, k) ? r.ls[k] : null), setItem: (k, v) => { r.ls[k] = v; } };
   const localStorage = new Proxy(r.ls, { get: (o, k) => metodos[k] ?? o[k] });
   const window = {};
-  vm.runInNewContext(codigo, { window, localStorage, URL, document: { referrer }, history: { state: null, replaceState: (_, __, x) => { r.queda = x; } },
+  vm.runInNewContext(codigo, { window, localStorage, URL, Image: class { set src(x) { if (llegaAlNuevo) this.onload(); } }, document: { referrer }, history: { state: null, replaceState: (_, __, x) => { r.queda = x; } },
     location: { hostname: u.hostname, pathname: u.pathname, search: u.search, hash: u.hash, replace: (x) => { r.va = x; } } });
   return { ...r, window };
 }
@@ -29,5 +29,7 @@ test('mudanza: un link armado por otro no carga datos, ni pasando por el dominio
   assert.deepEqual(abrir(`${N}/${malo}`, 'https://malo.example/').ls, {});
   assert.deepEqual(abrir(`${N}/${malo}`, '').ls, {});
   assert.deepEqual(abrir(abrir(`${V}/${malo}`, 'https://malo.example/').va, `${V}/`).ls, {});
+  assert.equal(abrir(`${V}/`, '', {}, false).va, null, 'sin DNS nuevo se queda donde está');
   assert.equal(abrir('http://localhost:5195/#ver=todo', '').va, null);
+  assert.equal(abrir('https://www.supplyba.com.ar/stock?a=1#b', '').va, `${N}/stock?a=1#b`);
 });

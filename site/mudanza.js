@@ -4,11 +4,18 @@
   const VIEJO = 'catalogo.supplyba.store', NUEVO = 'supplyba.com.ar', MARCA = '~sb=';
   const LLEVA = /^supplyba_(cart|cur|outfits?|album|club_preview|socio|consent|welcome|tema)_v1$|^supplyba_(dia|equipo)$/;
   const h = location.hash, i = h.indexOf(MARCA), limpio = i < 0 ? h : h.slice(0, i);
+  if (location.hostname === `www.${NUEVO}`) return location.replace(`https://${NUEVO}${location.pathname}${location.search}${h}`);
   if (location.hostname === VIEJO) {
-    const datos = {};
-    try { for (const k of Object.keys(localStorage)) if (LLEVA.test(k)) datos[k] = localStorage.getItem(k); } catch {}
-    let de = ''; try { de = new URL(document.referrer).hostname; } catch {}
-    location.replace(`https://${NUEVO}${location.pathname}${location.search}${limpio}${MARCA}${encodeURIComponent(JSON.stringify({ de, datos }))}`);
+    const ir = () => {
+      const h = location.hash, i = h.indexOf(MARCA), datos = {};
+      try { for (const k of Object.keys(localStorage)) if (LLEVA.test(k)) datos[k] = localStorage.getItem(k); } catch {}
+      let de = ''; try { de = new URL(document.referrer).hostname; } catch {}
+      location.replace(`https://${NUEVO}${location.pathname}${location.search}${i < 0 ? h : h.slice(0, i)}${MARCA}${encodeURIComponent(JSON.stringify({ de, datos }))}`);
+    };
+    // salta solo si a esta persona el dominio nuevo ya le muestra el catálogo; si no, sigue acá
+    const sonda = new Image();
+    sonda.onload = ir;
+    sonda.src = `https://${NUEVO}/brand/mudanza.png?${Date.now()}`;
     return;
   }
   if (i < 0) return;
